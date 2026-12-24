@@ -1,0 +1,89 @@
+@baseUrl = http://localhost:8081
+
+### 1. Health check
+GET {{baseUrl}}/actuator/health
+
+### 2. Seed demo accounts (dev / h2 profile)
+POST {{baseUrl}}/api/dev/seed
+
+### 3. Register a new student (201)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "nouveau.etudiant@esprit.tn",
+  "password": "password123",
+  "fullName": "Amine Khelifi",
+  "role": "STUDENT"
+}
+
+### 4. Register duplicate email (409)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "nouveau.etudiant@esprit.tn",
+  "password": "password123",
+  "fullName": "Amine Khelifi"
+}
+
+### 5. Login as student (200 -> returns Bearer JWT)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student1@peerlearn.tn",
+  "password": "student123"
+}
+
+### 6. Login with disabled account (403)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "disabled@peerlearn.tn",
+  "password": "student123"
+}
+
+### 7. Login with invalid credentials (401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student1@peerlearn.tn",
+  "password": "wrongpassword"
+}
+
+### 8. Current user without auth (401)
+GET {{baseUrl}}/api/auth/me
+
+### 9. Current user via headers (200)
+GET {{baseUrl}}/api/auth/me
+X-User-Email: student1@peerlearn.tn
+X-User-Role: STUDENT
+
+### 10. List accounts without ADMIN role (403)
+GET {{baseUrl}}/api/auth/accounts
+X-User-Role: STUDENT
+
+### 11. List accounts as ADMIN filtered by role (200)
+GET {{baseUrl}}/api/auth/accounts?role=STUDENT&page=0&size=10
+X-User-Role: ADMIN
+
+### 12. Update role to TEACHER (200)
+PUT {{baseUrl}}/api/auth/accounts/3/role
+X-User-Role: ADMIN
+Content-Type: application/json
+
+{
+  "role": "TEACHER"
+}
+
+### 13. Disable an account (200)
+PATCH {{baseUrl}}/api/auth/accounts/4/status
+X-User-Role: ADMIN
+Content-Type: application/json
+
+{
+  "enabled": false
+}

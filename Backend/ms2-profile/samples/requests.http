@@ -1,0 +1,91 @@
+### MS2 Profile - scenario complet (IntelliJ HTTP Client / VS Code REST Client)
+### Sans jeton : on simule la gateway avec les en-tetes X-User-*.
+### Via la gateway : remplacer @host par http://localhost:8080 et utiliser Authorization: Bearer <JWT de /api/auth/login>
+@host = http://localhost:8082
+
+### 0. Sante
+GET {{host}}/actuator/health
+
+### 1. Creer un profil (201) - accountId optionnel : sinon pris dans X-User-Id
+POST {{host}}/api/profiles
+X-User-Role: STUDENT
+X-User-Id: 1
+Content-Type: application/json
+
+{ "accountId": 1, "fullName": "Sara Ben Ali", "level": "L2" }
+
+### 1b. Meme compte -> 409
+POST {{host}}/api/profiles
+X-User-Role: STUDENT
+X-User-Id: 1
+Content-Type: application/json
+
+{ "accountId": 1, "fullName": "Doublon" }
+
+### 1c. fullName vide -> 400
+POST {{host}}/api/profiles
+X-User-Role: STUDENT
+X-User-Id: 1
+Content-Type: application/json
+
+{ "accountId": 2, "fullName": "" }
+
+### 2. Lire (200) / profil inconnu (404)
+GET {{host}}/api/profiles/1
+X-User-Role: STUDENT
+X-User-Id: 1
+
+###
+GET {{host}}/api/profiles/9999
+X-User-Role: STUDENT
+X-User-Id: 1
+
+### 2b. Retrouver un profil par compte MS1 (extra)
+GET {{host}}/api/profiles/by-account/1
+X-User-Role: STUDENT
+X-User-Id: 1
+
+### 3. Modifier (200)
+PUT {{host}}/api/profiles/1
+X-User-Role: STUDENT
+X-User-Id: 1
+Content-Type: application/json
+
+{ "fullName": "Sara Ben Ali", "level": "L3" }
+
+### 4. Matiere maitrisee = tuteur potentiel (201) ; type NEED = besoin d'aide ; type inconnu -> 400
+POST {{host}}/api/profiles/1/subjects
+X-User-Role: STUDENT
+X-User-Id: 1
+Content-Type: application/json
+
+{ "courseId": 10, "type": "STRENGTH" }
+
+###
+POST {{host}}/api/profiles/1/subjects
+X-User-Role: STUDENT
+X-User-Id: 1
+Content-Type: application/json
+
+{ "courseId": 11, "type": "NEED" }
+
+### 5. Disponibilite (201) ; fin <= debut ou jour invalide -> 400
+POST {{host}}/api/profiles/1/availabilities
+X-User-Role: STUDENT
+X-User-Id: 1
+Content-Type: application/json
+
+{ "dayOfWeek": "MONDAY", "startTime": "14:00", "endTime": "16:00" }
+
+### 6. Tuteurs de la matiere 10, tries par note (200)
+GET {{host}}/api/profiles/tutors?courseId=10
+X-User-Role: STUDENT
+X-User-Id: 1
+
+### 7. Reputation (200 / 404)
+GET {{host}}/api/profiles/1/reputation
+X-User-Role: STUDENT
+X-User-Id: 1
+
+### 8. Sans identite -> 401
+GET {{host}}/api/profiles/1

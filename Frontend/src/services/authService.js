@@ -1,0 +1,73 @@
+
+import axios from 'axios'
+
+const API_URL = '/api/auth'
+
+const authService = {
+
+    async login(email, password) {
+        const response = await axios.post(`${API_URL}/login`, {
+            email,
+            password,
+        })
+
+        return response.data
+    },
+
+    async register(fullName, email, password) {
+        const response = await axios.post(`${API_URL}/register`, {
+            fullName,
+            email,
+            password,
+            role: 'STUDENT',
+        })
+
+        return response.data
+    },
+
+    saveSession(data, rememberMe = false) {
+        this.logout()
+
+        const storage = rememberMe ? localStorage : sessionStorage
+
+        storage.setItem('accessToken', data.accessToken)
+        storage.setItem('account', JSON.stringify(data.account))
+    },
+
+    getToken() {
+        return localStorage.getItem('accessToken')
+            || sessionStorage.getItem('accessToken')
+    },
+
+    getAccount() {
+        const account = localStorage.getItem('account')
+            || sessionStorage.getItem('account')
+
+        return account ? JSON.parse(account) : null
+    },
+
+    async getCurrentUser() {
+        const response = await axios.get(`${API_URL}/me`, {
+            headers: {
+                Authorization: `Bearer ${this.getToken()}`,
+            },
+        })
+
+        return response.data
+    },
+
+    isAuthenticated() {
+        return Boolean(this.getToken())
+    },
+
+    logout() {
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('account')
+
+        sessionStorage.removeItem('accessToken')
+        sessionStorage.removeItem('account')
+    },
+
+}
+
+export default authService

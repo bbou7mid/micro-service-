@@ -1,0 +1,7 @@
+# Infra locale pour developper MS2 seul (la base est H2 en memoire : rien a installer).
+# Lancer :  docker compose -f docker-compose.dev.yml up -d
+# Puis demarrer MS2 avec PROFILE_MESSAGING_ENABLED=true pour consommer les evenements.
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports: ["5672:5672", "15672:15672"]   # UI : http://localhost:15672 (guest/guest)

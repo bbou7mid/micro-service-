@@ -1,0 +1,114 @@
+@baseUrl = http://localhost:8086
+
+### a) Vérifier que le service est démarré (Actuator health)
+GET {{baseUrl}}/actuator/health
+
+### b) Générer le jeu de données de démo (seed)
+POST {{baseUrl}}/api/dev/seed
+
+### c) Top des tuteurs (public -> 200)
+GET {{baseUrl}}/api/analytics/top-tutors?limit=5
+
+### c2) Top des tuteurs filtré par cours (200)
+GET {{baseUrl}}/api/analytics/top-tutors?limit=3&courseId=1
+
+### c3) Top des tuteurs avec limit invalide (400)
+GET {{baseUrl}}/api/analytics/top-tutors?limit=100
+
+### d1) Dashboard sans header X-User-Role (403)
+GET {{baseUrl}}/api/analytics/dashboard
+
+### d2) Dashboard avec rôle STUDENT (403)
+GET {{baseUrl}}/api/analytics/dashboard
+X-User-Role: STUDENT
+X-User-Id: 101
+
+### d3) Dashboard avec rôle TEACHER (200)
+GET {{baseUrl}}/api/analytics/dashboard
+X-User-Role: TEACHER
+X-User-Id: 301
+
+### e1) Progression d'un étudiant existant (200)
+GET {{baseUrl}}/api/analytics/students/101/progress
+X-User-Role: STUDENT
+X-User-Id: 101
+
+### e2) Progression d'un étudiant inexistant (404)
+GET {{baseUrl}}/api/analytics/students/9999/progress
+X-User-Role: STUDENT
+X-User-Id: 101
+
+### f1) Statistiques d'un cours existant (200)
+GET {{baseUrl}}/api/analytics/courses/1
+X-User-Role: TEACHER
+X-User-Id: 301
+
+### f2) Statistiques d'un cours inexistant (404)
+GET {{baseUrl}}/api/analytics/courses/9999
+X-User-Role: TEACHER
+X-User-Id: 301
+
+### g1) Simuler SessionCompleted via Dev tools (202)
+POST {{baseUrl}}/api/dev/events/session-completed
+Content-Type: application/json
+
+{
+  "sessionId": 9001,
+  "tutorId": 201,
+  "studentId": 101,
+  "courseId": 1,
+  "durationMin": 60,
+  "completedAt": "2026-11-30T10:00:00"
+}
+
+### g2) Simuler SessionRated via Dev tools (202)
+POST {{baseUrl}}/api/dev/events/session-rated
+Content-Type: application/json
+
+{
+  "sessionId": 9001,
+  "tutorId": 201,
+  "rating": 5,
+  "ratedAt": "2026-11-30T10:30:00"
+}
+
+### g3) Simuler QuizSubmitted via Dev tools (202)
+POST {{baseUrl}}/api/dev/events/quiz-submitted
+Content-Type: application/json
+
+{
+  "attemptId": 9001,
+  "quizId": 10,
+  "studentId": 101,
+  "courseId": 1,
+  "score": 95.0,
+  "passed": true,
+  "submittedAt": "2026-11-30T11:00:00"
+}
+
+### g4) Simuler PostCreated via Dev tools (202)
+POST {{baseUrl}}/api/dev/events/post-created
+Content-Type: application/json
+
+{
+  "postId": "674a1b2c3d4e5f0001a29001",
+  "authorId": 101,
+  "courseId": 1,
+  "createdAt": "2026-11-30T11:15:00"
+}
+
+### g5) Vérifier que les chiffres de l'étudiant 101 ont augmenté (200)
+GET {{baseUrl}}/api/analytics/students/101/progress
+X-User-Role: STUDENT
+
+### h1) Rapport hebdomadaire par défaut (semaine courante -> 200)
+GET {{baseUrl}}/api/analytics/weekly-report
+X-User-Role: TEACHER
+
+### h2) Rapport hebdomadaire avec weekStart valide (200)
+GET {{baseUrl}}/api/analytics/weekly-report?weekStart=2026-11-23
+X-User-Role: ADMIN
+
+### h3) Rapport hebdomadaire avec weekStart invalide (400)
+GET {{baseUrl}}/api/analytics/weekly-report?weekStart=30-11-2026
+X-User-Role: TEACHER

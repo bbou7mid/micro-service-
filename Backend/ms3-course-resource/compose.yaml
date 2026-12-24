@@ -1,0 +1,38 @@
+services:
+
+  mysql-ms3:
+    image: mysql:8.4
+    container_name: mysql-ms3
+    environment:
+      MYSQL_DATABASE: peerlearn_course_db
+      MYSQL_USER: peerlearn
+      MYSQL_PASSWORD: peerlearn_dev
+      MYSQL_ROOT_PASSWORD: root_dev
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-ms3-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ms3-course-resource:
+    build: .
+    container_name: ms3-course-resource
+    ports:
+      - "8083:8083"
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:mysql://mysql-ms3:3306/peerlearn_course_db
+      DB_USER: peerlearn
+      DB_PASSWORD: peerlearn_dev
+      EUREKA_ENABLED: "false"
+      COURSE_MESSAGING_ENABLED: "false"
+    depends_on:
+      mysql-ms3:
+        condition: service_healthy
+
+volumes:
+  mysql-ms3-data:

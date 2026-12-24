@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:profile-test;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+eureka:
+  client:
+    enabled: false
+
+profile:
+  messaging:
+    enabled: false
+
+management:
+  health:
+    rabbit:
+      enabled: false

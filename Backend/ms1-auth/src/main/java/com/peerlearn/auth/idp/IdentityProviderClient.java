@@ -1,0 +1,31 @@
+package com.peerlearn.auth.idp;
+
+import com.peerlearn.auth.entity.Account;
+import com.peerlearn.auth.entity.Role;
+
+/**
+ * Abstraction over the identity provider (local BCrypt/JWT in standalone dev mode,
+ * or Keycloak Admin + OIDC endpoints when auth.keycloak.enabled=true).
+ */
+public interface IdentityProviderClient {
+
+    /**
+     * Registers a user in the identity provider and returns its external/keycloak UUID.
+     */
+    String createUser(String email, String rawPassword, String fullName, Role role);
+
+    /**
+     * Authenticates a user and returns JWT tokens.
+     */
+    AuthTokens authenticate(Account account, String rawPassword);
+
+    /**
+     * Synchronizes role change in the identity provider.
+     */
+    void updateUserRole(String keycloakId, Role oldRole, Role newRole);
+
+    /**
+     * Synchronizes account enabled/disabled status in the identity provider.
+     */
+    void updateUserStatus(String keycloakId, boolean enabled);
+}
