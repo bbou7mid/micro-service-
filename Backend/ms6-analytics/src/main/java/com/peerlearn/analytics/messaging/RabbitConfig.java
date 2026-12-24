@@ -1,8 +1,6 @@
 package com.peerlearn.analytics.messaging;
 
 import org.springframework.amqp.core.*;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
-import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,10 +57,5 @@ public class RabbitConfig {
     @Bean
     public Binding bindPostCreated(Queue postCreatedQueue, TopicExchange peerlearnEventsExchange) {
         return BindingBuilder.bind(postCreatedQueue).to(peerlearnEventsExchange).with(RK_POST_CREATED);
-    }
-
-    @Bean
-    public MessageConverter jackson2JsonMessageConverter() {
-        return new Jackson2JsonMessageConverter();
     }
 }
