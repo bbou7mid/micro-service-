@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 
 import authService from './services/authService'
+import QuizSpace from './quiz/QuizSpace'
 import './App.css'
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
     const [message, setMessage] = useState('')
     const [loading, setLoading] = useState(false)
     const [account, setAccount] = useState(null)
+    const [showQuiz, setShowQuiz] = useState(false)
 
     const changeMode = (register) => {
         setIsRegister(register)
@@ -93,6 +95,7 @@ function App() {
     const handleLogout = () => {
         authService.logout()
         setAccount(null)
+        setShowQuiz(false)
         setPassword('')
         setMessage('')
     }
@@ -101,6 +104,16 @@ function App() {
         STUDENT: 'Étudiant',
         TEACHER: 'Enseignant',
         ADMIN: 'Administrateur',
+    }
+
+    if (account && showQuiz) {
+        return (
+            <QuizSpace
+                account={account}
+                onBack={() => setShowQuiz(false)}
+                onLogout={handleLogout}
+            />
+        )
     }
 
     return (
@@ -209,6 +222,16 @@ function App() {
                                     readOnly
                                 />
                             </div>
+
+                            <button
+                                type="button"
+                                className="submit-button"
+                                style={{ marginBottom: 12 }}
+                                onClick={() => setShowQuiz(true)}
+                            >
+                                <Target size={20} />
+                                Voir les quiz
+                            </button>
 
                             <button
                                 className="submit-button"

@@ -1,4 +1,5 @@
 
+import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -10,7 +11,7 @@ export default defineConfig({
 
         proxy: {
             '/api': {
-                target: 'http://localhost:8080',
+                target: process.env.GATEWAY_URL || 'http://localhost:8080',
                 changeOrigin: true,
             },
         },
