@@ -1,0 +1,47 @@
+/* Complète quiz.css pour les autres pages */
+.quiz-space textarea {
+    width: 100%; padding: 12px; background: white; color: inherit; font: inherit; font-size: 14px;
+    border: 1px solid #d5d2e2; border-radius: 10px; resize: vertical;
+}
+.quiz-space textarea:focus-visible { outline: 2px solid #8b5cf6; outline-offset: 1px; }
+
+.space-title { margin: 32px 0 12px; font-size: 18px; }
+.space-text { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.space-open {
+    border: 0; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 700;
+    text-align: left; cursor: pointer; overflow-wrap: anywhere; min-height: 32px;
+}
+.space-open:hover { color: #6d28d9; text-decoration: underline; }
+.space-back {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: 8px;
+    border: 0; background: none; color: #6d28d9; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.space-search { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.space-search input {
+    flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 12px; background: white;
+    border: 1px solid #d5d2e2; border-radius: 10px; font-size: 14px;
+}
+.space-link { color: #6d28d9; font-weight: 700; overflow-wrap: anywhere; }
+.space-done { margin: 16px 0; padding: 12px 14px; border: 1px solid #b7e4cd; border-radius: 10px; background: #effaf4; color: #05603a; font-size: 14px; }
+.space-stars { display: inline-flex; align-items: center; }
+.space-stars button { width: 40px; height: 44px; border: 0; background: none; color: #a15c07; cursor: pointer; }
+.space-stars button:hover svg, .space-stars button:has(~ button:hover) svg { fill: currentColor; }
+
+/* Chiffres clés */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); overflow: hidden; background: white; border: 1px solid #e4e1ef; border-radius: 14px; }
+.stat-grid div { display: grid; gap: 4px; padding: 18px 20px; box-shadow: 1px 1px 0 #e4e1ef; }
+.stat-grid dt { color: #66637c; font-size: 13px; }
+.stat-grid dd { order: -1; font-size: 26px; font-weight: 800; }
+
+/* Barres horizontales : une seule série, valeur écrite sur chaque ligne */
+.stat-bars { width: 100%; border-collapse: collapse; background: white; border: 1px solid #e4e1ef; font-size: 14px; }
+.stat-bars th { width: 34%; padding: 10px 16px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.stat-bars td { padding: 10px 16px 10px 0; }
+.stat-bar { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.stat-bar i { display: block; height: 14px; min-width: 0; border-radius: 0 4px 4px 0; background: #6d28d9; }
+.stat-table { width: 100%; border-collapse: collapse; background: white; font-size: 14px; }
+.stat-table :is(th, td) { padding: 12px 14px; border-bottom: 1px solid #eceaf4; text-align: left; }
+.stat-table th { color: #66637c; font-size: 13px; }
+.stat-scroll { overflow-x: auto; border: 1px solid #e4e1ef; border-radius: 14px; }
+.stat-table select { min-width: 150px; }
+.quiz-actions select { width: auto; }

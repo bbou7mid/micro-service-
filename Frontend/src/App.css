@@ -497,3 +497,13 @@ button:disabled {
         font-size: 34px;
     }
 }
+
+/* Liens de l'accueil vers les pages */
+.home-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.home-links button {
+    display: flex; align-items: center; gap: 10px; min-height: 53px; padding: 12px 14px;
+    background: white; border: 1px solid #d5d2e2; border-radius: 12px; color: #302d45;
+    font-size: 14px; font-weight: 700; text-align: left; cursor: pointer;
+}
+.home-links button:hover { border-color: #7c3aed; background: #f5f0ff; }
+.home-links svg { flex: none; color: #6d28d9; }

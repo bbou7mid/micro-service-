@@ -14,6 +14,12 @@ export default defineConfig({
                 target: process.env.GATEWAY_URL || 'http://localhost:8080',
                 changeOrigin: true,
             },
+            // chat en direct (MS7)
+            '/ws': {
+                target: process.env.GATEWAY_URL || 'http://localhost:8080',
+                changeOrigin: true,
+                ws: true,
+            },
         },
     },
 })

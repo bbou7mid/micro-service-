@@ -3,6 +3,9 @@ import { useState } from 'react'
 import {
     GraduationCap,
     BookOpen,
+    CalendarClock,
+    ChartColumn,
+    MessagesSquare,
     Target,
     Users,
     Eye,
@@ -14,8 +17,25 @@ import {
 } from 'lucide-react'
 
 import authService from './services/authService'
+import CourseSpace from './courses/CourseSpace'
 import QuizSpace from './quiz/QuizSpace'
+import TutoringSpace from './tutoring/TutoringSpace'
+import ProfileSpace from './profiles/ProfileSpace'
+import ForumSpace from './forum/ForumSpace'
+import AnalyticsSpace from './analytics/AnalyticsSpace'
+import AccountSpace from './accounts/AccountSpace'
+import { ROLES } from './common/format'
 import './App.css'
+
+const SPACES = [
+    { key: 'courses', label: 'Cours', icon: BookOpen, page: CourseSpace },
+    { key: 'quiz', label: 'Quiz', icon: Target, page: QuizSpace },
+    { key: 'tutoring', label: 'Tutorat', icon: CalendarClock, page: TutoringSpace },
+    { key: 'profile', label: 'Profil et tuteurs', icon: Users, page: ProfileSpace },
+    { key: 'forum', label: 'Forum et chat', icon: MessagesSquare, page: ForumSpace },
+    { key: 'analytics', label: 'Statistiques', icon: ChartColumn, page: AnalyticsSpace },
+    { key: 'accounts', label: 'Comptes', icon: ShieldCheck, page: AccountSpace, admin: true },
+]
 
 function App() {
     const [isRegister, setIsRegister] = useState(false)
@@ -27,7 +47,7 @@ function App() {
     const [message, setMessage] = useState('')
     const [loading, setLoading] = useState(false)
     const [account, setAccount] = useState(null)
-    const [showQuiz, setShowQuiz] = useState(false)
+    const [space, setSpace] = useState(null)
 
     const changeMode = (register) => {
         setIsRegister(register)
@@ -95,25 +115,14 @@ function App() {
     const handleLogout = () => {
         authService.logout()
         setAccount(null)
-        setShowQuiz(false)
+        setSpace(null)
         setPassword('')
         setMessage('')
     }
 
-    const roles = {
-        STUDENT: 'Étudiant',
-        TEACHER: 'Enseignant',
-        ADMIN: 'Administrateur',
-    }
-
-    if (account && showQuiz) {
-        return (
-            <QuizSpace
-                account={account}
-                onBack={() => setShowQuiz(false)}
-                onLogout={handleLogout}
-            />
-        )
+    if (account && space) {
+        const Page = SPACES.find((s) => s.key === space).page
+        return <Page account={account} onBack={() => setSpace(null)} onLogout={handleLogout} />
     }
 
     return (
@@ -218,20 +227,18 @@ function App() {
                             <div className="form-group">
                                 <label>Votre rôle</label>
                                 <input
-                                    value={roles[account.role] || account.role}
+                                    value={ROLES[account.role] || account.role}
                                     readOnly
                                 />
                             </div>
 
-                            <button
-                                type="button"
-                                className="submit-button"
-                                style={{ marginBottom: 12 }}
-                                onClick={() => setShowQuiz(true)}
-                            >
-                                <Target size={20} />
-                                Voir les quiz
-                            </button>
+                            <nav className="home-links" aria-label="Pages">
+                                {SPACES.filter((s) => !s.admin || account.role === 'ADMIN').map(({ key, label, icon: Icon }) => (
+                                    <button key={key} type="button" onClick={() => setSpace(key)}>
+                                        <Icon size={20} /> {label}
+                                    </button>
+                                ))}
+                            </nav>
 
                             <button
                                 className="submit-button"
