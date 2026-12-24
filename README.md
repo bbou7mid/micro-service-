@@ -86,4 +86,4 @@ Les mots de passe et secrets de ce dépôt servent au développement seulement.
 ## Tests
 
 `mvn test` dans le dossier d'un service. MS3 a besoin d'un MySQL (`DB_URL`, `DB_USER`, `DB_PASSWORD`) et MS7 de Docker.
-Scénarios complets : [TESTING.md](TESTING.md).
+Scénarios complets : [TESTING.md](Backend/TESTING.md).
