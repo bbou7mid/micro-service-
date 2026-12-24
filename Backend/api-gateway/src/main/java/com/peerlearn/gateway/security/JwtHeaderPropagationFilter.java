@@ -2,6 +2,8 @@ package com.peerlearn.gateway.security;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -14,6 +16,7 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -32,22 +35,23 @@ import java.util.Map;
 @Component
 public class JwtHeaderPropagationFilter implements GlobalFilter, Ordered {
 
+    private static final Logger log = LoggerFactory.getLogger(JwtHeaderPropagationFilter.class);
     private static final String HMAC_ALG = "HmacSHA256";
     private static final Base64.Encoder URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder URL_DECODER = Base64.getUrlDecoder();
 
     private final ObjectMapper objectMapper;
     private final byte[] secretBytes;
-    private final boolean keycloakEnabled;
+    private final KeycloakTokenVerifier keycloak;
 
     public JwtHeaderPropagationFilter(
             ObjectMapper objectMapper,
             @Value("${auth.jwt.secret:peerlearn-dev-secret-key-change-in-production-2026-mt41}") String secret,
-            @Value("${auth.keycloak.enabled:false}") boolean keycloakEnabled
+            KeycloakTokenVerifier keycloak
     ) {
         this.objectMapper = objectMapper;
         this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);
-        this.keycloakEnabled = keycloakEnabled;
+        this.keycloak = keycloak;
     }
 
     @Override
@@ -68,13 +72,19 @@ public class JwtHeaderPropagationFilter implements GlobalFilter, Ordered {
         }
 
         String token = authHeader.substring(7).trim();
-        Map<String, Object> claims;
-        try {
-            claims = parseAndValidate(token);
-        } catch (InvalidJwtException ex) {
-            return unauthorized(exchange, ex.getMessage());
+        Mono<Map<String, Object>> claims = Mono.fromCallable(() -> parseAndValidate(token));
+        if (keycloak.isEnabled()) {
+            // la lecture des cles publiques de Keycloak est bloquante
+            claims = claims.subscribeOn(Schedulers.boundedElastic());
         }
+        return claims
+                .map(c -> withUserHeaders(exchange, c))
+                .onErrorResume(InvalidJwtException.class,
+                        ex -> unauthorized(exchange, ex.getMessage()).then(Mono.empty()))
+                .flatMap(chain::filter);
+    }
 
+    private ServerWebExchange withUserHeaders(ServerWebExchange exchange, Map<String, Object> claims) {
         ServerHttpRequest.Builder mutated = exchange.getRequest().mutate()
                 .headers(headers -> {
                     headers.remove("X-User-Id");
@@ -100,7 +110,7 @@ public class JwtHeaderPropagationFilter implements GlobalFilter, Ordered {
             mutated.header("X-User-Role", role);
         }
 
-        return chain.filter(exchange.mutate().request(mutated.build()).build());
+        return exchange.mutate().request(mutated.build()).build();
     }
 
     @Override
@@ -112,22 +122,24 @@ public class JwtHeaderPropagationFilter implements GlobalFilter, Ordered {
         if (token.isBlank()) {
             throw new InvalidJwtException("Empty Bearer JWT token");
         }
+        if (keycloak.isEnabled()) {
+            try {
+                return keycloak.verify(token);
+            } catch (Exception ex) {
+                log.debug("Keycloak token rejected: {}", ex.getMessage());
+                throw new InvalidJwtException("Invalid or expired Keycloak token");
+            }
+        }
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
             throw new InvalidJwtException("Malformed Bearer JWT token");
         }
         try {
-            String headerJson = new String(URL_DECODER.decode(parts[0]), StandardCharsets.UTF_8);
-            Map<String, Object> header = objectMapper.readValue(headerJson, new TypeReference<>() {});
-            String alg = String.valueOf(header.getOrDefault("alg", ""));
-
-            if (!keycloakEnabled || "HS256".equals(alg)) {
-                String expectedSig = sign(parts[0] + "." + parts[1]);
-                if (!MessageDigest.isEqual(
-                        expectedSig.getBytes(StandardCharsets.UTF_8),
-                        parts[2].getBytes(StandardCharsets.UTF_8))) {
-                    throw new InvalidJwtException("Invalid JWT signature");
-                }
+            String expectedSig = sign(parts[0] + "." + parts[1]);
+            if (!MessageDigest.isEqual(
+                    expectedSig.getBytes(StandardCharsets.UTF_8),
+                    parts[2].getBytes(StandardCharsets.UTF_8))) {
+                throw new InvalidJwtException("Invalid JWT signature");
             }
 
             String payloadJson = new String(URL_DECODER.decode(parts[1]), StandardCharsets.UTF_8);

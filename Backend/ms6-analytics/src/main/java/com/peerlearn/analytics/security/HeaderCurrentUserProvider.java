@@ -30,20 +30,33 @@ public class HeaderCurrentUserProvider implements CurrentUserProvider {
     private final String role;
 
     public HeaderCurrentUserProvider(HttpServletRequest request) {
-        this(request, null, null, false);
+        this(request, null, null, null);
     }
 
     public HeaderCurrentUserProvider(
             HttpServletRequest request,
             ObjectMapper objectMapper,
             String jwtSecret,
-            boolean keycloakEnabled
+            KeycloakTokenVerifier keycloak
     ) {
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ") && objectMapper != null) {
-            Map<String, Object> claims = parseJwt(authHeader.substring(7).trim(), objectMapper, jwtSecret, keycloakEnabled);
+            Map<String, Object> claims;
+            try {
+                claims = parseJwt(authHeader.substring(7).trim(), objectMapper, jwtSecret, keycloak);
+            } catch (AccessDeniedException e) {
+                // jeton refuse : appelant anonyme, le controle de role repond 403
+                claims = Map.of();
+            }
             this.userId = claims.get("accountId") instanceof Number n ? n.longValue() : null;
             this.role = extractRole(claims);
+            return;
+        }
+
+        if (keycloak != null && keycloak.isEnabled()) {
+            // mode Keycloak : les en-tetes X-User-* ne sont pas crus, seul le jeton compte
+            this.userId = null;
+            this.role = null;
             return;
         }
 
@@ -53,17 +66,20 @@ public class HeaderCurrentUserProvider implements CurrentUserProvider {
         this.role = (rawRole != null && !rawRole.isBlank()) ? rawRole.toUpperCase() : null;
     }
 
-    private Map<String, Object> parseJwt(String token, ObjectMapper objectMapper, String secret, boolean keycloakEnabled) {
+    private Map<String, Object> parseJwt(String token, ObjectMapper objectMapper, String secret, KeycloakTokenVerifier keycloak) {
+        if (keycloak != null && keycloak.isEnabled()) {
+            try {
+                return keycloak.verify(token);
+            } catch (Exception ex) {
+                throw new AccessDeniedException("Invalid or expired Keycloak token");
+            }
+        }
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
             throw new AccessDeniedException("Malformed Bearer JWT token");
         }
         try {
-            String headerJson = new String(URL_DECODER.decode(parts[0]), StandardCharsets.UTF_8);
-            Map<String, Object> header = objectMapper.readValue(headerJson, new TypeReference<>() {});
-            String alg = String.valueOf(header.getOrDefault("alg", ""));
-
-            if ((!keycloakEnabled || "HS256".equals(alg)) && secret != null && !secret.isBlank()) {
+            if (secret != null && !secret.isBlank()) {
                 Mac mac = Mac.getInstance(HMAC_ALG);
                 mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_ALG));
                 String expectedSig = URL_ENCODER.encodeToString(

@@ -48,6 +48,8 @@ public class AuthController {
             @ApiResponse(responseCode = "201", description = "Account created"),
             @ApiResponse(responseCode = "400", description = "Invalid input payload",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "ADMIN role requested",
+                    content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class))),
             @ApiResponse(responseCode = "409", description = "Email already registered",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class)))
     })

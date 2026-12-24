@@ -36,6 +36,12 @@
     </dependencyManagement>
 
     <dependencies>
+        <!-- Verification des jetons Keycloak (RS256) -->
+        <dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>9.37.3</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-gateway</artifactId>

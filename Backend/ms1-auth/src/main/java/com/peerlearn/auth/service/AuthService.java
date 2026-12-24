@@ -3,6 +3,7 @@ package com.peerlearn.auth.service;
 import com.peerlearn.auth.dto.*;
 import com.peerlearn.auth.entity.Account;
 import com.peerlearn.auth.entity.Role;
+import com.peerlearn.auth.exception.AccessDeniedException;
 import com.peerlearn.auth.exception.*;
 import com.peerlearn.auth.idp.AuthTokens;
 import com.peerlearn.auth.idp.IdentityProviderClient;
@@ -47,6 +48,10 @@ public class AuthService {
 
     @Transactional
     public AccountResponse register(RegisterRequest request) {
+        if (request.role() == Role.ADMIN) {
+            // sinon n'importe qui deviendrait administrateur ; seul un ADMIN donne ce role (PUT /accounts/{id}/role)
+            throw new AccessDeniedException("An ADMIN account cannot be created by registration");
+        }
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         if (accountRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new ConflictException("An account with email '" + normalizedEmail + "' already exists");
@@ -61,13 +66,20 @@ public class AuthService {
         String passwordHash = passwordEncoder.encode(request.password());
 
         Account account = new Account(keycloakId, normalizedEmail, fullName, passwordHash, role, true);
-        Account saved = accountRepository.save(account);
+        Account saved;
+        try {
+            saved = accountRepository.save(account);
+            identityProviderClient.linkAccount(keycloakId, saved.getId());
+        } catch (RuntimeException e) {
+            identityProviderClient.deleteUser(keycloakId);
+            throw e;
+        }
 
         eventPublisher.publishAccountRegistered(accountMapper.toRegisteredEvent(saved));
         return accountMapper.toResponse(saved);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse login(LoginRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         Account account = accountRepository.findByEmailIgnoreCase(normalizedEmail)
@@ -82,6 +94,10 @@ public class AuthService {
         }
 
         AuthTokens tokens = identityProviderClient.authenticate(account, request.password());
+        if (tokens.subject() != null && !tokens.subject().equals(account.getKeycloakId())) {
+            account.setKeycloakId(tokens.subject());
+            accountRepository.save(account);
+        }
         return new LoginResponse(
                 tokens.accessToken(),
                 tokens.refreshToken(),

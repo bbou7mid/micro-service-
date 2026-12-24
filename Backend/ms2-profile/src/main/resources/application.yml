@@ -40,6 +40,8 @@ auth:
     secret: ${AUTH_JWT_SECRET:peerlearn-dev-secret-key-change-in-production-2026-mt41}
   keycloak:
     enabled: ${AUTH_KEYCLOAK_ENABLED:false}
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/peerlearn}
+    jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/peerlearn/protocol/openid-connect/certs}
 
 management:
   endpoints:

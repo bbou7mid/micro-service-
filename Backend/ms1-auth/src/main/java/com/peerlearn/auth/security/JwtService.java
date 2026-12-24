@@ -31,18 +31,18 @@ public class JwtService {
     private final ObjectMapper objectMapper;
     private final byte[] secretBytes;
     private final long expirationSeconds;
-    private final boolean keycloakEnabled;
+    private final KeycloakTokenVerifier keycloak;
 
     public JwtService(
             ObjectMapper objectMapper,
             @Value("${auth.jwt.secret:peerlearn-dev-secret-key-change-in-production-2026-mt41}") String secret,
             @Value("${auth.jwt.expiration-seconds:3600}") long expirationSeconds,
-            @Value("${auth.keycloak.enabled:false}") boolean keycloakEnabled
+            KeycloakTokenVerifier keycloak
     ) {
         this.objectMapper = objectMapper;
         this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         this.expirationSeconds = expirationSeconds;
-        this.keycloakEnabled = keycloakEnabled;
+        this.keycloak = keycloak;
     }
 
     public record JwtClaims(
@@ -51,6 +51,10 @@ public class JwtService {
             String email,
             String role
     ) {
+    }
+
+    public boolean isKeycloakEnabled() {
+        return keycloak.isEnabled();
     }
 
     public long getExpirationSeconds() {
@@ -87,23 +91,24 @@ public class JwtService {
         if (token == null || token.isBlank()) {
             throw new UnauthorizedException("Empty JWT token");
         }
+        if (keycloak.isEnabled()) {
+            try {
+                return toClaims(keycloak.verify(token));
+            } catch (Exception e) {
+                throw new UnauthorizedException("Invalid or expired Keycloak token");
+            }
+        }
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
             throw new UnauthorizedException("Malformed JWT token");
         }
 
         try {
-            String headerJson = new String(URL_DECODER.decode(parts[0]), StandardCharsets.UTF_8);
-            Map<String, Object> header = objectMapper.readValue(headerJson, new TypeReference<>() {});
-            String alg = String.valueOf(header.getOrDefault("alg", ""));
-
-            if (!keycloakEnabled || "HS256".equals(alg)) {
-                String expectedSig = sign(parts[0] + "." + parts[1]);
-                if (!MessageDigest.isEqual(
-                        expectedSig.getBytes(StandardCharsets.UTF_8),
-                        parts[2].getBytes(StandardCharsets.UTF_8))) {
-                    throw new UnauthorizedException("Invalid JWT signature");
-                }
+            String expectedSig = sign(parts[0] + "." + parts[1]);
+            if (!MessageDigest.isEqual(
+                    expectedSig.getBytes(StandardCharsets.UTF_8),
+                    parts[2].getBytes(StandardCharsets.UTF_8))) {
+                throw new UnauthorizedException("Invalid JWT signature");
             }
 
             String payloadJson = new String(URL_DECODER.decode(parts[1]), StandardCharsets.UTF_8);
@@ -116,17 +121,19 @@ public class JwtService {
                 }
             }
 
-            Long accountId = claims.get("accountId") instanceof Number n ? n.longValue() : null;
-            String sub = claims.get("sub") != null ? String.valueOf(claims.get("sub")) : null;
-            String email = claims.get("email") != null ? String.valueOf(claims.get("email")) : null;
-            String role = extractRole(claims);
-
-            return new JwtClaims(accountId, sub, email, role);
+            return toClaims(claims);
         } catch (UnauthorizedException e) {
             throw e;
         } catch (Exception e) {
             throw new UnauthorizedException("Invalid JWT token");
         }
+    }
+
+    private JwtClaims toClaims(Map<String, Object> claims) {
+        Long accountId = claims.get("accountId") instanceof Number n ? n.longValue() : null;
+        String sub = claims.get("sub") != null ? String.valueOf(claims.get("sub")) : null;
+        String email = claims.get("email") != null ? String.valueOf(claims.get("email")) : null;
+        return new JwtClaims(accountId, sub, email, extractRole(claims));
     }
 
     @SuppressWarnings("unchecked")

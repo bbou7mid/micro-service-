@@ -4,6 +4,7 @@ import com.peerlearn.auth.dto.*;
 import com.peerlearn.auth.dto.event.AccountRegisteredEvent;
 import com.peerlearn.auth.entity.Account;
 import com.peerlearn.auth.entity.Role;
+import com.peerlearn.auth.exception.AccessDeniedException;
 import com.peerlearn.auth.exception.*;
 import com.peerlearn.auth.idp.AuthTokens;
 import com.peerlearn.auth.idp.IdentityProviderClient;
@@ -82,6 +83,14 @@ class AuthServiceTest {
         assertThat(eventCaptor.getValue().accountId()).isEqualTo(1L);
         assertThat(eventCaptor.getValue().keycloakId()).isEqualTo("kc-uuid-1");
         assertThat(eventCaptor.getValue().role()).isEqualTo(Role.STUDENT);
+    }
+
+    @Test
+    void register_refusesAdminRole() {
+        assertThatThrownBy(() -> authService.register(new RegisterRequest("x@esprit.tn", "secret123", null, Role.ADMIN)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(accountRepository, never()).save(any());
     }
 
     @Test

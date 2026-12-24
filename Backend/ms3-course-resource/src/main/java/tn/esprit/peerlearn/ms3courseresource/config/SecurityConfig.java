@@ -12,7 +12,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -104,11 +104,18 @@ public class SecurityConfig {
             @Value("${auth.jwt.secret:}")
             String secret,
 
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:http://localhost:8180/realms/peerlearn}")
-            String issuerUri) {
+            @Value("${auth.keycloak.issuer-uri:http://localhost:8180/realms/peerlearn}")
+            String issuerUri,
+
+            @Value("${auth.keycloak.jwk-set-uri:http://localhost:8180/realms/peerlearn/protocol/openid-connect/certs}")
+            String jwkSetUri) {
 
         if (keycloakEnabled) {
-            return JwtDecoders.fromIssuerLocation(issuerUri);
+            NimbusJwtDecoder decoder =
+                    NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+            decoder.setJwtValidator(
+                    JwtValidators.createDefaultWithIssuer(issuerUri));
+            return decoder;
         }
 
         byte[] secretBytes =

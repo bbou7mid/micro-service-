@@ -27,8 +27,9 @@ import java.util.Map;
  * - soit un header X-User-Role/X-User-Id/X-User-Email/X-User-Keycloak-Id propage par l'API Gateway
  *   (issu du JWT),
  * - soit directement un Bearer JWT HS256 signe avec auth.jwt.secret (claims accountId, role,
- *   realm_access.roles). En mode Keycloak (auth.keycloak.enabled=true), un JWT non-HS256 est
- *   decode sans verification de signature, comme le fait la passerelle.
+ *   realm_access.roles).
+ * En mode Keycloak (auth.keycloak.enabled=true), seul un Bearer signe par Keycloak est accepte :
+ * les en-tetes X-User-* ne sont plus crus, car le port du service est joignable sans passer par la gateway.
  */
 public class PlatformAuthFilter extends OncePerRequestFilter {
 
@@ -38,16 +39,16 @@ public class PlatformAuthFilter extends OncePerRequestFilter {
 
     private final ObjectMapper objectMapper;
     private final byte[] secretBytes;
-    private final boolean keycloakEnabled;
+    private final KeycloakTokenVerifier keycloak;
 
     public PlatformAuthFilter(
             ObjectMapper objectMapper,
             @Value("${auth.jwt.secret:peerlearn-dev-secret-key-change-in-production-2026-mt41}") String secret,
-            @Value("${auth.keycloak.enabled:false}") boolean keycloakEnabled
+            KeycloakTokenVerifier keycloak
     ) {
         this.objectMapper = objectMapper;
         this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);
-        this.keycloakEnabled = keycloakEnabled;
+        this.keycloak = keycloak;
     }
 
     @Override
@@ -80,6 +81,9 @@ public class PlatformAuthFilter extends OncePerRequestFilter {
                 // token invalide : on tente quand meme les headers X-User-* (mode passerelle)
             }
         }
+        if (keycloak.isEnabled()) {
+            return null;
+        }
         String role = request.getHeader("X-User-Role");
         if (role == null || role.isBlank()) {
             return null;
@@ -95,21 +99,18 @@ public class PlatformAuthFilter extends OncePerRequestFilter {
     }
 
     private Map<String, Object> parseJwt(String token) throws Exception {
+        if (keycloak.isEnabled()) {
+            return keycloak.verify(token);
+        }
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
             return null;
         }
-        String headerJson = new String(URL_DECODER.decode(parts[0]), StandardCharsets.UTF_8);
-        Map<String, Object> header = objectMapper.readValue(headerJson, new TypeReference<>() {});
-        String alg = String.valueOf(header.getOrDefault("alg", ""));
-
-        if (!keycloakEnabled || "HS256".equals(alg)) {
-            String expectedSig = sign(parts[0] + "." + parts[1]);
-            if (!MessageDigest.isEqual(
-                    expectedSig.getBytes(StandardCharsets.UTF_8),
-                    parts[2].getBytes(StandardCharsets.UTF_8))) {
-                return null;
-            }
+        String expectedSig = sign(parts[0] + "." + parts[1]);
+        if (!MessageDigest.isEqual(
+                expectedSig.getBytes(StandardCharsets.UTF_8),
+                parts[2].getBytes(StandardCharsets.UTF_8))) {
+            return null;
         }
 
         String payloadJson = new String(URL_DECODER.decode(parts[1]), StandardCharsets.UTF_8);

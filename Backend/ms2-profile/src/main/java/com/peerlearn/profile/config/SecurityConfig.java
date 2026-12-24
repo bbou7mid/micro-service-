@@ -26,9 +26,9 @@ public class SecurityConfig {
             HttpSecurity http,
             ObjectMapper objectMapper,
             @Value("${auth.jwt.secret:peerlearn-dev-secret-key-change-in-production-2026-mt41}") String secret,
-            @Value("${auth.keycloak.enabled:false}") boolean keycloakEnabled) throws Exception {
+            KeycloakTokenVerifier keycloak) throws Exception {
 
-        PlatformAuthFilter platformAuthFilter = new PlatformAuthFilter(objectMapper, secret, keycloakEnabled);
+        PlatformAuthFilter platformAuthFilter = new PlatformAuthFilter(objectMapper, secret, keycloak);
 
         http
             .csrf(csrf -> csrf.disable())

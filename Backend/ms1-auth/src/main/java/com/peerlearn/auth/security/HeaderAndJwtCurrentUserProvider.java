@@ -1,5 +1,6 @@
 package com.peerlearn.auth.security;
 
+import com.peerlearn.auth.exception.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -18,11 +19,26 @@ public class HeaderAndJwtCurrentUserProvider implements CurrentUserProvider {
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             String token = authHeader.substring(7).trim();
-            JwtService.JwtClaims claims = jwtService.parseAndValidate(token);
+            JwtService.JwtClaims claims;
+            try {
+                claims = jwtService.parseAndValidate(token);
+            } catch (UnauthorizedException e) {
+                // jeton refuse : appelant anonyme, RoleGuard repond 401 ou 403
+                claims = new JwtService.JwtClaims(null, null, null, null);
+            }
             this.userId = claims.accountId();
             this.keycloakId = claims.keycloakId();
             this.email = claims.email();
             this.role = claims.role();
+            return;
+        }
+
+        if (jwtService.isKeycloakEnabled()) {
+            // mode Keycloak : les en-tetes X-User-* ne sont pas crus, seul le jeton compte
+            this.userId = null;
+            this.keycloakId = null;
+            this.email = null;
+            this.role = null;
             return;
         }
 

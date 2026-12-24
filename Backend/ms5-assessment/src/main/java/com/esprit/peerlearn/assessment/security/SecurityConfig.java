@@ -7,7 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -35,9 +35,12 @@ public class SecurityConfig {
     public JwtDecoder jwtDecoder(
             @Value("${auth.keycloak.enabled}") boolean keycloak,
             @Value("${auth.keycloak.issuer-uri}") String issuer,
+            @Value("${auth.keycloak.jwk-set-uri}") String jwkSetUri,
             @Value("${auth.jwt.secret}") String secret) {
         if (keycloak) {
-            return JwtDecoders.fromIssuerLocation(issuer);
+            NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+            decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
+            return decoder;
         }
         return NimbusJwtDecoder
             .withSecretKey(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"))

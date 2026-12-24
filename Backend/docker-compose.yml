@@ -26,15 +26,39 @@ services:
       timeout: 5s
       retries: 10
 
+  mongodb:
+    image: mongo:7.0
+    container_name: peerlearn-mongodb
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   keycloak:
     image: quay.io/keycloak/keycloak:25.0
     container_name: peerlearn-keycloak
-    command: start-dev
+    command: start-dev --import-realm
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
+      # meme emetteur (iss) dans tous les jetons, meme quand MS1 appelle http://keycloak:8080
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8180:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/peerlearn HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r line <&3 && [[ $$line == *200* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
 
   eureka-server:
     build: ./eureka-server
@@ -55,7 +79,9 @@ services:
     environment:
       EUREKA_URL: http://eureka-server:8761/eureka/
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
-      AUTH_KEYCLOAK_ENABLED: "false"
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
       eureka-server:
         condition: service_started
@@ -67,13 +93,17 @@ services:
       - "8081:8081"
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      AUTH_KEYCLOAK_ENABLED: "false"
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
       AUTH_SEED_ENABLED: "true"
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
     depends_on:
       mysql:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
       eureka-server:
         condition: service_started
@@ -92,7 +122,9 @@ services:
       EUREKA_URL: http://eureka-server:8761/eureka/
       PROFILE_MESSAGING_ENABLED: "true"
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
-      AUTH_KEYCLOAK_ENABLED: "false"
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -117,7 +149,9 @@ services:
       RABBIT_PASS: guest
       COURSE_MESSAGING_ENABLED: "true"
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
-      AUTH_KEYCLOAK_ENABLED: "false"
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
       mysql:
         condition: service_healthy
@@ -135,7 +169,9 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       ANALYTICS_SEED_ENABLED: "true"
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
-      AUTH_KEYCLOAK_ENABLED: "false"
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
       mysql:
         condition: service_healthy
@@ -154,7 +190,9 @@ services:
       EUREKA_URL: http://eureka-server:8761/eureka/
       PROFILE_SERVICE_URL: ""
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
-      AUTH_KEYCLOAK_ENABLED: "false"
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
       mysql:
         condition: service_healthy
@@ -177,8 +215,28 @@ services:
       EUREKA_URL: http://eureka-server:8761/eureka/
       RABBIT_HOST: rabbitmq
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
-      AUTH_KEYCLOAK_ENABLED: "false"
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+  ms7-forum-chat:
+    build: ./ms7-forum-chat
+    container_name: peerlearn-ms7-forum-chat
+    ports:
+      - "8087:8087"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
+    depends_on:
+      mongodb:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       eureka-server:
@@ -187,5 +245,6 @@ services:
 volumes:
   mysql_data:
   ms2_data:
+  mongo_data:
 
 

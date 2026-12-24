@@ -27,7 +27,7 @@ class JwtHeaderPropagationFilterTest {
 
     @Test
     void validJwt_propagatesUserHeaders() throws Exception {
-        JwtHeaderPropagationFilter filter = new JwtHeaderPropagationFilter(objectMapper, SECRET, false);
+        JwtHeaderPropagationFilter filter = new JwtHeaderPropagationFilter(objectMapper, SECRET, new KeycloakTokenVerifier(false, "", ""));
         String jwt = createHs256Jwt(Map.of(
                 "sub", "kc-uuid-1",
                 "accountId", 3,
@@ -58,8 +58,8 @@ class JwtHeaderPropagationFilterTest {
     }
 
     @Test
-    void invalidJwt_returns401() {
-        JwtHeaderPropagationFilter filter = new JwtHeaderPropagationFilter(objectMapper, SECRET, false);
+    void invalidJwt_returns401() throws Exception {
+        JwtHeaderPropagationFilter filter = new JwtHeaderPropagationFilter(objectMapper, SECRET, new KeycloakTokenVerifier(false, "", ""));
         MockServerHttpRequest request = MockServerHttpRequest.get("/api/analytics/dashboard")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer invalid.jwt.token")
                 .build();
@@ -71,8 +71,8 @@ class JwtHeaderPropagationFilterTest {
     }
 
     @Test
-    void noBearer_stripsSpoofedUserHeaders() {
-        JwtHeaderPropagationFilter filter = new JwtHeaderPropagationFilter(objectMapper, SECRET, false);
+    void noBearer_stripsSpoofedUserHeaders() throws Exception {
+        JwtHeaderPropagationFilter filter = new JwtHeaderPropagationFilter(objectMapper, SECRET, new KeycloakTokenVerifier(false, "", ""));
         MockServerHttpRequest request = MockServerHttpRequest.get("/api/analytics/dashboard")
                 .header("X-User-Role", "ADMIN")
                 .header("X-User-Id", "1")

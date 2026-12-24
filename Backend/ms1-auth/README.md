@@ -59,7 +59,7 @@ Au démarrage avec `auth.seed.enabled=true`, 5 comptes sont créés si la table 
 
 | Verbe | Endpoint | Codes HTTP | Accès | Description |
 |---|---|---|---|---|
-| `POST` | `/api/auth/register` | `201`, `400`, `409` | Public | Crée un compte (`Account`), provisionne Keycloak (si activé) et publie `AccountRegistered` |
+| `POST` | `/api/auth/register` | `201`, `400`, `403` (rôle ADMIN refusé), `409` | Public | Crée un compte (`Account`), provisionne Keycloak (si activé) et publie `AccountRegistered` |
 | `POST` | `/api/auth/login` | `200`, `401`, `403` | Public | Authentifie l'utilisateur et retourne un JWT (`403` si le compte est désactivé) |
 | `GET` | `/api/auth/me` | `200`, `401` | Authentifié | Retourne le compte courant (via `Authorization: Bearer <jwt>` ou headers `X-User-*`) |
 | `GET` | `/api/auth/accounts?role=&page=&size=` | `200`, `403` | `ADMIN` | Liste paginée des comptes avec filtre optionnel par `role` |

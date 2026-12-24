@@ -1,4 +1,4 @@
-# Guide de test — MS1 · MS2 · MS6 (+ gateway, Eureka)
+# Guide de test — PeerLearn (MS1 à MS7, gateway, Eureka, Keycloak)
 
 Prérequis : JDK 17+, Maven 3.9+, Docker Desktop. Tout se lance depuis la racine `peerland-ms1/`.
 
@@ -11,9 +11,9 @@ Attendu : aucun « ÉCHEC ». MS2 = 31 tests (7 endpoints + événements). Sous 
 ## 2. Pile complète
 ```bash
 docker compose up -d --build
-docker compose ps                      # tout doit être Up (mysql et rabbitmq : healthy)
+docker compose ps                      # tout doit être Up (mysql, mongodb, rabbitmq et keycloak : healthy)
 ```
-Eureka http://localhost:8761 doit lister **API-GATEWAY, AUTH, PROFILE, ANALYTICS** (≈ 1 min).
+Eureka http://localhost:8761 doit lister **API-GATEWAY, AUTH, PROFILE, COURSE-RESOURCE, TUTORING, ASSESSMENT, ANALYTICS, FORUM-CHAT** (≈ 1 min).
 RabbitMQ http://localhost:15672 (guest/guest) → onglet Queues : `profile.account-registered`, `profile.session-rated`,
 `analytics.session-events`, `analytics.quiz-submitted`, `analytics.post-created`.
 
@@ -69,5 +69,16 @@ curl -s -o /dev/null -w "%{http_code}\n" $G/api/analytics/dashboard -H "$A"     
 Note : les comptes du seed MS1 (`student1@peerlearn.tn`…) sont insérés **sans** événement ; ils n'ont donc pas de profil MS2
 (créez-le avec `POST /api/profiles`). Utilisez `/api/auth/register` pour tester le flux événementiel.
 
-## 5. Arrêt
+## 5. Keycloak
+- Console : http://localhost:8180 (identifiants `KEYCLOAK_ADMIN*` dans `docker-compose.yml`), realm **peerlearn**.
+- Le realm (rôles STUDENT, TEACHER, ADMIN et client `peerlearn-app`) est importé depuis `keycloak/peerlearn-realm.json` au premier démarrage.
+- `POST /api/auth/login` renvoie un jeton signé par Keycloak (RS256). La gateway **et chaque service** vérifient sa signature, son émetteur et sa date.
+- En mode Keycloak, les en-têtes `X-User-*` ne sont plus acceptés à la place d'un jeton, même en appelant un service directement.
+- Un compte créé avant Keycloak, ou un compte du seed, est ajouté à Keycloak à sa première connexion. Il n'apparaît donc pas dans la console avant.
+- Sans Docker, `AUTH_KEYCLOAK_ENABLED` vaut `false` : MS1 signe lui-même des jetons HS256.
+
+## 6. MS7 forum-chat
+Endpoints, règles et chat : voir `ms7-forum-chat/README.md`. Une question créée doit apparaître dans MS6 (queue `analytics.post-created`).
+
+## 7. Arrêt
 `docker compose down` (ajouter `-v` pour effacer MySQL).

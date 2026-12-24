@@ -28,4 +28,16 @@ public interface IdentityProviderClient {
      * Synchronizes account enabled/disabled status in the identity provider.
      */
     void updateUserStatus(String keycloakId, boolean enabled);
+
+    /**
+     * Stores the MS1 account id on the identity provider user, so that tokens carry the accountId claim.
+     */
+    default void linkAccount(String keycloakId, Long accountId) {
+    }
+
+    /**
+     * Removes a user created in the identity provider when the registration fails afterwards.
+     */
+    default void deleteUser(String keycloakId) {
+    }
 }

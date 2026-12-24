@@ -14,8 +14,8 @@ class JwtServiceTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    void generateAndParseToken_roundTripsClaims() {
-        JwtService jwtService = new JwtService(objectMapper, "test-secret-key-for-unit-tests-2026", 3600, false);
+    void generateAndParseToken_roundTripsClaims() throws Exception {
+        JwtService jwtService = new JwtService(objectMapper, "test-secret-key-for-unit-tests-2026", 3600, new KeycloakTokenVerifier(false, "", ""));
 
         Account account = new Account("kc-123", "student@peerlearn.tn", "Yasmine", "hash", Role.STUDENT, true);
         account.setId(42L);
@@ -30,8 +30,8 @@ class JwtServiceTest {
     }
 
     @Test
-    void parseAndValidate_rejectsTamperedToken() {
-        JwtService jwtService = new JwtService(objectMapper, "test-secret-key-for-unit-tests-2026", 3600, false);
+    void parseAndValidate_rejectsTamperedToken() throws Exception {
+        JwtService jwtService = new JwtService(objectMapper, "test-secret-key-for-unit-tests-2026", 3600, new KeycloakTokenVerifier(false, "", ""));
         Account account = new Account("kc-123", "student@peerlearn.tn", "Yasmine", "hash", Role.STUDENT, true);
         account.setId(42L);
 
@@ -43,8 +43,8 @@ class JwtServiceTest {
     }
 
     @Test
-    void parseAndValidate_rejectsExpiredToken() {
-        JwtService jwtService = new JwtService(objectMapper, "test-secret-key-for-unit-tests-2026", -10, false);
+    void parseAndValidate_rejectsExpiredToken() throws Exception {
+        JwtService jwtService = new JwtService(objectMapper, "test-secret-key-for-unit-tests-2026", -10, new KeycloakTokenVerifier(false, "", ""));
         Account account = new Account("kc-123", "student@peerlearn.tn", "Yasmine", "hash", Role.TEACHER, true);
         account.setId(7L);
 

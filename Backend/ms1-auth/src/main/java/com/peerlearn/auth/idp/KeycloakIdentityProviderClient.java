@@ -4,7 +4,9 @@ import com.peerlearn.auth.config.KeycloakProperties;
 import com.peerlearn.auth.entity.Account;
 import com.peerlearn.auth.entity.Role;
 import com.peerlearn.auth.exception.IdentityProviderException;
+import com.peerlearn.auth.exception.ConflictException;
 import com.peerlearn.auth.exception.InvalidCredentialsException;
+import com.peerlearn.auth.security.JwtService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,12 +17,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.client.RestClient;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Keycloak REST/OIDC client used when {@code auth.keycloak.enabled=true}.
@@ -35,9 +39,13 @@ public class KeycloakIdentityProviderClient implements IdentityProviderClient {
 
     private final KeycloakProperties props;
     private final RestClient restClient;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public KeycloakIdentityProviderClient(KeycloakProperties props) {
+    public KeycloakIdentityProviderClient(KeycloakProperties props, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.props = props;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
         this.restClient = RestClient.builder()
                 .baseUrl(props.getServerUrl())
                 .build();
@@ -81,9 +89,16 @@ public class KeycloakIdentityProviderClient implements IdentityProviderClient {
             String path = location.getPath();
             String keycloakId = path.substring(path.lastIndexOf('/') + 1);
 
-            assignRealmRole(adminToken, keycloakId, role);
+            try {
+                assignRealmRole(adminToken, keycloakId, role);
+            } catch (RuntimeException e) {
+                deleteUser(keycloakId);
+                throw e;
+            }
             log.info("Keycloak user created: email={}, keycloakId={}, role={}", email, keycloakId, role);
             return keycloakId;
+        } catch (HttpClientErrorException.Conflict e) {
+            throw new ConflictException("A Keycloak user with email '" + email + "' already exists");
         } catch (IdentityProviderException e) {
             throw e;
         } catch (Exception e) {
@@ -91,8 +106,57 @@ public class KeycloakIdentityProviderClient implements IdentityProviderClient {
         }
     }
 
+    /**
+     * Ouvre une session Keycloak. Un compte cree avant l'activation de Keycloak (ou le compte de demonstration)
+     * n'y existe pas encore : il y est ajoute a sa premiere connexion, si son mot de passe est correct.
+     */
     @Override
     public AuthTokens authenticate(Account account, String rawPassword) {
+        AuthTokens tokens;
+        try {
+            tokens = requestTokens(account, rawPassword);
+        } catch (InvalidCredentialsException e) {
+            if (!addMissingUser(account, rawPassword)) {
+                throw e;
+            }
+            tokens = requestTokens(account, rawPassword);
+        }
+        JwtService.JwtClaims claims = jwtService.parseAndValidate(tokens.accessToken());
+        if (!account.getId().equals(claims.accountId())) {
+            // base MS1 recreee alors que Keycloak a garde l'utilisateur
+            linkAccount(claims.keycloakId(), account.getId());
+            tokens = requestTokens(account, rawPassword);
+        }
+        return new AuthTokens(tokens.accessToken(), tokens.refreshToken(), tokens.tokenType(),
+                tokens.expiresIn(), claims.keycloakId());
+    }
+
+    private boolean addMissingUser(Account account, String rawPassword) {
+        if (account.getPasswordHash() == null || !passwordEncoder.matches(rawPassword, account.getPasswordHash())
+                || userExists(account.getEmail())) {
+            return false;
+        }
+        String keycloakId = createUser(account.getEmail(), rawPassword, account.getFullName(), account.getRole());
+        linkAccount(keycloakId, account.getId());
+        return true;
+    }
+
+    private boolean userExists(String email) {
+        try {
+            List<Map<String, Object>> found = restClient.get()
+                    .uri("/admin/realms/{realm}/users?username={email}&exact=true", props.getRealm(), email)
+                    .header("Authorization", "Bearer " + fetchAdminToken())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+            return found != null && !found.isEmpty();
+        } catch (IdentityProviderException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IdentityProviderException("Failed to search user in Keycloak: " + e.getMessage(), e);
+        }
+    }
+
+    private AuthTokens requestTokens(Account account, String rawPassword) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "password");
         form.add("client_id", props.getClientId());
@@ -143,6 +207,8 @@ public class KeycloakIdentityProviderClient implements IdentityProviderClient {
                         .toBodilessEntity();
             }
             assignRealmRole(adminToken, keycloakId, newRole);
+        } catch (HttpClientErrorException.NotFound e) {
+            log.info("Keycloak user {} does not exist yet, role will be set at first login", keycloakId);
         } catch (Exception e) {
             throw new IdentityProviderException("Failed to update user role in Keycloak: " + e.getMessage(), e);
         }
@@ -150,17 +216,56 @@ public class KeycloakIdentityProviderClient implements IdentityProviderClient {
 
     @Override
     public void updateUserStatus(String keycloakId, boolean enabled) {
+        updateUser(keycloakId, user -> user.put("enabled", enabled));
+    }
+
+    @Override
+    public void linkAccount(String keycloakId, Long accountId) {
+        updateUser(keycloakId, user -> {
+            Map<String, Object> attributes = new LinkedHashMap<>();
+            if (user.get("attributes") instanceof Map<?, ?> current) {
+                current.forEach((k, v) -> attributes.put(String.valueOf(k), v));
+            }
+            attributes.put("accountId", List.of(String.valueOf(accountId)));
+            user.put("attributes", attributes);
+        });
+    }
+
+    @Override
+    public void deleteUser(String keycloakId) {
+        try {
+            restClient.delete()
+                    .uri("/admin/realms/{realm}/users/{id}", props.getRealm(), keycloakId)
+                    .header("Authorization", "Bearer " + fetchAdminToken())
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception e) {
+            log.error("Keycloak user {} could not be removed after a failed registration", keycloakId, e);
+        }
+    }
+
+    /** Lit l'utilisateur complet, le modifie puis le renvoie : un envoi partiel effacerait ses attributs. */
+    private void updateUser(String keycloakId, Consumer<Map<String, Object>> change) {
         String adminToken = fetchAdminToken();
         try {
+            Map<String, Object> user = restClient.get()
+                    .uri("/admin/realms/{realm}/users/{id}", props.getRealm(), keycloakId)
+                    .header("Authorization", "Bearer " + adminToken)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+            change.accept(user);
             restClient.put()
                     .uri("/admin/realms/{realm}/users/{id}", props.getRealm(), keycloakId)
                     .header("Authorization", "Bearer " + adminToken)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("enabled", enabled))
+                    .body(user)
                     .retrieve()
                     .toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound e) {
+            // compte jamais connecte depuis l'activation de Keycloak : il sera cree avec les valeurs de MS1
+            log.info("Keycloak user {} does not exist yet", keycloakId);
         } catch (Exception e) {
-            throw new IdentityProviderException("Failed to update user status in Keycloak: " + e.getMessage(), e);
+            throw new IdentityProviderException("Failed to update user in Keycloak: " + e.getMessage(), e);
         }
     }
 
