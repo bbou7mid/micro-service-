@@ -1,0 +1,21 @@
+@gw = http://localhost:8085
+@token = COLLER_LE_JETON_ICI
+
+### Creer un quiz (jeton TEACHER)
+POST {{gw}}/api/quizzes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"courseId":1,"title":"Java","difficulty":"EASY","durationMin":10,
+ "questions":[{"text":"10/3 en Java ?","options":["3","3.33"],"correctAnswer":"3"}]}
+
+### Ouvrir un quiz (demarre le chronometre)
+GET {{gw}}/api/quizzes/1
+Authorization: Bearer {{token}}
+
+### Soumettre (adapter questionId)
+POST {{gw}}/api/quizzes/1/attempts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"answers":[{"questionId":1,"answer":"3"}]}
