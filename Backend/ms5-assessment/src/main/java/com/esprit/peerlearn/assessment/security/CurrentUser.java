@@ -1,10 +1,6 @@
 package com.esprit.peerlearn.assessment.security;
 
-/**
- * Represents the current authenticated user.
- * TO BE REPLACED: This temporary implementation reads from X-User-* headers.
- * Future integration: Extract from JWT roles via Keycloak.
- */
+/** Utilisateur connecte, lu dans le JWT par CurrentUserResolver. */
 public record CurrentUser(
     Long userId,
     String role

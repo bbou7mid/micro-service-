@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@lombok.extern.slf4j.Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -177,6 +178,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleGenericException(
             Exception ex,
             HttpServletRequest request) {
+        if (ex instanceof org.springframework.web.ErrorResponse webError) {
+            // URL inconnue, methode ou type de contenu non pris en charge...
+            HttpStatus status = HttpStatus.valueOf(webError.getStatusCode().value());
+            return ResponseEntity.status(status).body(ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message(webError.getBody().getDetail())
+                .path(request.getRequestURI())
+                .build());
+        }
+        log.error("Unexpected error on {}", request.getRequestURI(), ex);
 
         ErrorResponse error = ErrorResponse.builder()
             .timestamp(LocalDateTime.now())

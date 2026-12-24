@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
@@ -20,6 +21,7 @@ public record CreateQuizRequest(
 
     @NotBlank(message = "title is required")
     @Schema(description = "Quiz title", example = "Introduction to Java")
+    @Size(max = 255, message = "title must not exceed 255 characters")
     String title,
 
     @NotNull(message = "difficulty is required")
@@ -34,5 +36,5 @@ public record CreateQuizRequest(
     @NotEmpty(message = "questions list cannot be empty")
     @Valid
     @Schema(description = "List of questions")
-    List<QuestionRequest> questions
+    List<@NotNull(message = "a question cannot be null") QuestionRequest> questions
 ) {}

@@ -1,4 +1,6 @@
-package com.esprit.peerlearn.assessment.event;
+package com.esprit.peerlearn.assessment.messaging;
+
+import com.esprit.peerlearn.assessment.dto.event.QuizSubmittedEvent;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -17,9 +17,10 @@ public record QuestionRequest(
     @NotEmpty(message = "options list cannot be empty")
     @Size(min = 2, message = "at least 2 options required")
     @Schema(description = "Answer options", example = "[\"== compare les références\", \".equals() compare les valeurs\", \"Aucune différence\", \"Les deux comparent les valeurs\"]")
-    List<String> options,
+    List<@NotBlank(message = "an option cannot be blank") @Size(max = 255, message = "an option must not exceed 255 characters") String> options,
 
     @NotBlank(message = "correctAnswer is required")
     @Schema(description = "Correct answer (must be in options)", example = "== compare les références")
+    @Size(max = 255, message = "correctAnswer must not exceed 255 characters")
     String correctAnswer
 ) {}

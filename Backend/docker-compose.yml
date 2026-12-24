@@ -168,6 +168,7 @@ services:
     ports:
       - "8085:8085"
     environment:
+      SPRING_PROFILES_ACTIVE: docker
       DB_URL: "jdbc:mysql://host.docker.internal:3306/peerlearn_assessment?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
       DB_USER: root
       DB_PASSWORD: ""

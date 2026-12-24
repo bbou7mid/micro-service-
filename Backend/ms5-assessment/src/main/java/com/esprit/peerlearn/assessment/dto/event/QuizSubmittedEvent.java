@@ -1,10 +1,10 @@
-package com.esprit.peerlearn.assessment.event;
+package com.esprit.peerlearn.assessment.dto.event;
 
 import java.time.LocalDateTime;
 
 /**
  * Event published when a student submits a quiz attempt.
- * TO BE SENT TO: RabbitMQ exchange 'peerlearn.events', routing key 'QuizSubmitted',
+ * Sent to RabbitMQ exchange 'peerlearn.events', routing key 'QuizSubmitted',
  * consumed by MS6 analytics service via queue 'analytics.quiz-submitted'.
  */
 public record QuizSubmittedEvent(

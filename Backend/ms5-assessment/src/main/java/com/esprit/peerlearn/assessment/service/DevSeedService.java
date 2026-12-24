@@ -1,4 +1,4 @@
-package com.esprit.peerlearn.assessment.seed;
+package com.esprit.peerlearn.assessment.service;
 
 import com.esprit.peerlearn.assessment.entity.Difficulty;
 import com.esprit.peerlearn.assessment.entity.Question;
@@ -8,16 +8,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 
 @Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
-@Profile("!test")
-@ConditionalOnProperty(name = "spring.jpa.hibernate.ddl-auto", havingValue = "update")
+@ConditionalOnProperty(name = "assessment.seed.enabled", havingValue = "true")
 public class DevSeedService implements CommandLineRunner {
 
     private final QuizRepository quizRepository;

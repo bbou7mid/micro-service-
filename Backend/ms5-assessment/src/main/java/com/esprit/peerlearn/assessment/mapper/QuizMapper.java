@@ -41,7 +41,8 @@ public class QuizMapper {
             quiz.getCreatedAt(),
             quiz.getQuestions().stream()
                 .map(this::toQuestionResponse)
-                .collect(Collectors.toList())
+                .collect(Collectors.toList()),
+            null
         );
     }
 

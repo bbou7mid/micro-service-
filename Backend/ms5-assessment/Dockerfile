@@ -10,8 +10,7 @@ RUN mvn -B clean package -DskipTests
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
-COPY --from=build /app/target/*.jar app.jar
-RUN mkdir /app/data && chown appuser:appgroup /app/data
+COPY --from=build /app/target/ms5-assessment-*.jar app.jar
 USER appuser
 EXPOSE 8085
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

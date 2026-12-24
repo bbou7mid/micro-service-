@@ -1,4 +1,6 @@
-package com.esprit.peerlearn.assessment.event;
+package com.esprit.peerlearn.assessment.messaging;
+
+import com.esprit.peerlearn.assessment.dto.event.CourseCreatedEvent;
 
 import com.esprit.peerlearn.assessment.entity.KnownCourse;
 import com.esprit.peerlearn.assessment.repository.KnownCourseRepository;

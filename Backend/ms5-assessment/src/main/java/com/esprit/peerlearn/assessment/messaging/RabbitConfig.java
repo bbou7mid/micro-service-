@@ -1,4 +1,4 @@
-package com.esprit.peerlearn.assessment.event;
+package com.esprit.peerlearn.assessment.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.amqp.core.*;

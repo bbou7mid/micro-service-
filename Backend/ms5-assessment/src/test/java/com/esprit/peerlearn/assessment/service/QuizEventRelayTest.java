@@ -2,8 +2,8 @@ package com.esprit.peerlearn.assessment.service;
 
 import com.esprit.peerlearn.assessment.entity.Attempt;
 import com.esprit.peerlearn.assessment.entity.Quiz;
-import com.esprit.peerlearn.assessment.event.QuizEventPublisher;
-import com.esprit.peerlearn.assessment.event.QuizEventRelay;
+import com.esprit.peerlearn.assessment.messaging.QuizEventPublisher;
+import com.esprit.peerlearn.assessment.messaging.QuizEventRelay;
 import com.esprit.peerlearn.assessment.repository.AttemptRepository;
 import org.junit.jupiter.api.Test;
 

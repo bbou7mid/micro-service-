@@ -27,7 +27,6 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class AttemptService {
 
     private final AttemptRepository attemptRepository;
@@ -41,6 +40,7 @@ public class AttemptService {
     @Value("${app.assessment.time-tolerance-seconds:10}")
     private int timeToleranceSeconds;
 
+    @Transactional
     public AttemptResponse submitAttempt(Long quizId, SubmitAttemptRequest request) {
 
         // Load quiz with questions
@@ -119,11 +119,24 @@ public class AttemptService {
         return attemptMapper.toResponse(attempt);
     }
 
-    /** La premiere ouverture fixe le debut du chronometre. */
-    public void startQuiz(Long quizId, Long studentId) {
-        if (quizStartRepository.findByStudentIdAndQuizId(studentId, quizId).isEmpty()) {
-            quizStartRepository.save(new QuizStart(null, studentId, quizId, LocalDateTime.now()));
+    /** La premiere ouverture fixe le debut du chronometre. Renvoie les secondes restantes.
+     *  Sans @Transactional : une seule connexion a la fois. */
+    public long startQuiz(Long quizId, Long studentId, int durationMin) {
+        LocalDateTime startedAt = quizStartRepository.findByStudentIdAndQuizId(studentId, quizId)
+            .map(QuizStart::getStartedAt)
+            .orElseGet(() -> saveStart(quizId, studentId));
+        long elapsed = java.time.Duration.between(startedAt, LocalDateTime.now()).getSeconds();
+        return Math.max(0, durationMin * 60L - elapsed);
+    }
+
+    private LocalDateTime saveStart(Long quizId, Long studentId) {
+        LocalDateTime now = LocalDateTime.now();
+        try {
+            quizStartRepository.save(new QuizStart(null, studentId, quizId, now));
+        } catch (DataIntegrityViolationException e) {
+            // deux ouvertures simultanees : la premiere vient de fixer le depart
         }
+        return now;
     }
 
     @Transactional(readOnly = true)

@@ -27,5 +27,13 @@ public record QuizResponse(
     LocalDateTime createdAt,
 
     @Schema(description = "List of questions (without correct answers)")
-    List<QuestionResponse> questions
-) {}
+    List<QuestionResponse> questions,
+
+    @Schema(description = "Seconds left for the student who opened the quiz (absent for a teacher)", example = "540")
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    Long remainingSeconds
+) {
+    public QuizResponse withRemainingSeconds(long seconds) {
+        return new QuizResponse(id, courseId, title, difficulty, durationMin, createdAt, questions, seconds);
+    }
+}

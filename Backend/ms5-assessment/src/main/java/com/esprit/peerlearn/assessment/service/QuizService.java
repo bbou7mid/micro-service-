@@ -22,7 +22,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -86,6 +85,8 @@ public class QuizService {
             throw new BadRequestException("Course not found");
         }
 
+        // les questions changent : chaque etudiant devra rouvrir le quiz
+        quizStartRepository.deleteByQuizId(id);
         quiz.setCourseId(request.courseId());
         quiz.setTitle(request.title());
         quiz.setDifficulty(request.difficulty());
@@ -131,8 +132,8 @@ public class QuizService {
         for (int i = 0; i < questions.size(); i++) {
             QuestionRequest q = questions.get(i);
             
-            // Check for duplicate options
-            Set<String> uniqueOptions = new HashSet<>(q.options());
+            // La correction ignore la casse et les espaces : les options doivent rester distinctes ainsi
+            Set<String> uniqueOptions = q.options().stream().map(this::normalizeAnswer).collect(Collectors.toSet());
             if (uniqueOptions.size() != q.options().size()) {
                 throw new BadRequestException("Question " + (i + 1) + ": options must be distinct");
             }

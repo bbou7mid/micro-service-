@@ -81,7 +81,7 @@ public class QuizController {
         QuizResponse quiz = quizService.getQuizById(id);
         CurrentUser user = currentUserResolver.resolve();
         if (user.userId() != null && user.hasAnyRole("STUDENT", "ADMIN")) {
-            attemptService.startQuiz(id, user.userId());
+            return quiz.withRemainingSeconds(attemptService.startQuiz(id, user.userId(), quiz.durationMin()));
         }
         return quiz;
     }

@@ -6,6 +6,8 @@ Base `peerlearn_assessment` dans le MySQL de XAMPP (port 3306) : demarrer MySQL 
 Seul : `.\mvnw.cmd spring-boot:run` puis http://localhost:8085/swagger-ui.html
 Plateforme : `docker compose up -d --build` depuis le dossier parent.
 
+Memes profils que MS1 et MS6 : `dev` (par defaut) et `docker`. Quiz d'exemple : `ASSESSMENT_SEED_ENABLED`.
+
 ## API (Bearer JWT obligatoire, obtenu par POST /api/auth/login)
 | Verbe | Endpoint | Qui | Codes |
 |---|---|---|---|

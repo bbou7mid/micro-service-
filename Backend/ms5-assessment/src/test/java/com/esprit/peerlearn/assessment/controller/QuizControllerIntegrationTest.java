@@ -167,6 +167,66 @@ class QuizControllerIntegrationTest {
         list("?size=0").andExpect(status().isBadRequest());
     }
 
+    @Test
+    void sameStudentOpeningTwiceAtOnce_startsOneTimer() throws Exception {
+        long id = newQuiz();
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(20);
+        try {
+            var calls = java.util.Collections.nCopies(20, (java.util.concurrent.Callable<Integer>)
+                () -> open(id, 77).andReturn().getResponse().getStatus());
+            for (var result : pool.invokeAll(calls)) {
+                org.junit.jupiter.api.Assertions.assertEquals(200, result.get());
+            }
+        } finally {
+            pool.shutdown();
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(1, quizStartRepository.count());
+    }
+
+    @Test
+    void optionsDifferingOnlyByCase_areRejected() throws Exception {
+        createRaw("Java", "\"String\",\"string\"", "String").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void tooLongTitle_orEmptyOption_isBadRequest() throws Exception {
+        createRaw("x".repeat(300), "\"A\",\"B\"", "A").andExpect(status().isBadRequest());
+        createRaw("Java", "\"A\",null", "A").andExpect(status().isBadRequest());
+        createRaw("Java", "\"A\",\" \"", "A").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void unknownUrl_andWrongMethod_areNotServerErrors() throws Exception {
+        mockMvc.perform(get("/api/inconnu").header("Authorization", bearer("STUDENT", 1)))
+            .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/quizzes").header("Authorization", bearer("TEACHER", 1)))
+            .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void updatingQuiz_resetsStudentTimer() throws Exception {
+        long id = newQuiz();
+        open(id, 42);
+        update(id, "TEACHER", 1).andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertEquals(0, quizStartRepository.count());
+    }
+
+    private ResultActions createRaw(String title, String options, String correct) throws Exception {
+        return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/quizzes")
+            .header("Authorization", bearer("TEACHER", 1))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"courseId\":1,\"title\":\"" + title + "\",\"difficulty\":\"EASY\",\"durationMin\":5,"
+                + "\"questions\":[{\"text\":\"Q\",\"options\":[" + options + "],\"correctAnswer\":\"" + correct + "\"}]}"));
+    }
+
+    @Test
+    void remainingSeconds_isGivenToStudentOnly() throws Exception {
+        long id = newQuiz();
+        open(id, 42).andExpect(jsonPath("$.remainingSeconds", greaterThan(0)));
+        mockMvc.perform(get("/api/quizzes/{id}", id).header("Authorization", bearer("TEACHER", 1)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.remainingSeconds").doesNotExist());
+    }
+
     private ResultActions list(String query) throws Exception {
         return mockMvc.perform(get("/api/quizzes" + query).header("Authorization", bearer("STUDENT", 42)));
     }

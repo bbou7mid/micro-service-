@@ -1,4 +1,6 @@
-package com.esprit.peerlearn.assessment.event;
+package com.esprit.peerlearn.assessment.messaging;
+
+import com.esprit.peerlearn.assessment.dto.event.QuizSubmittedEvent;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
