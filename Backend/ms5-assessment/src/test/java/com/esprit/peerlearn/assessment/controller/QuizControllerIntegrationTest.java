@@ -160,6 +160,19 @@ class QuizControllerIntegrationTest {
     }
 
     @Test
+    void list_tellsWhoCanEdit_andIfAnswered() throws Exception {
+        long id = newQuiz();
+        listAs("TEACHER", 1).andExpect(jsonPath("$[0].canEdit").value(true))
+            .andExpect(jsonPath("$[0].answered").value(false));
+        listAs("TEACHER", 2).andExpect(jsonPath("$[0].canEdit").value(false));
+        listAs("STUDENT", 1).andExpect(jsonPath("$[0].canEdit").value(false));
+        listAs("ADMIN", 9).andExpect(jsonPath("$[0].canEdit").value(true));
+        open(id, 42);
+        submit(id, 42, "A").andExpect(status().isCreated());
+        listAs("TEACHER", 1).andExpect(jsonPath("$[0].answered").value(true));
+    }
+
+    @Test
     void list_isPaginatedOnlyWhenSizeIsGiven() throws Exception {
         newQuiz(); newQuiz(); newQuiz();
         list("").andExpect(jsonPath("$", hasSize(3)));
@@ -225,6 +238,10 @@ class QuizControllerIntegrationTest {
         open(id, 42).andExpect(jsonPath("$.remainingSeconds", greaterThan(0)));
         mockMvc.perform(get("/api/quizzes/{id}", id).header("Authorization", bearer("TEACHER", 1)))
             .andExpect(status().isOk()).andExpect(jsonPath("$.remainingSeconds").doesNotExist());
+    }
+
+    private ResultActions listAs(String role, long caller) throws Exception {
+        return mockMvc.perform(get("/api/quizzes").header("Authorization", bearer(role, caller)));
     }
 
     private ResultActions list(String query) throws Exception {

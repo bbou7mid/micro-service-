@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface AttemptRepository extends JpaRepository<Attempt, Long> {
@@ -19,6 +20,9 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
     boolean existsByStudentIdAndQuizId(Long studentId, Long quizId);
 
     boolean existsByQuizId(Long quizId);
+
+    @Query("SELECT DISTINCT a.quiz.id FROM Attempt a")
+    Set<Long> findAnsweredQuizIds();
 
     @Query("SELECT a FROM Attempt a JOIN FETCH a.quiz WHERE a.eventSent = false ORDER BY a.id")
     List<Attempt> findUnsentEvents();

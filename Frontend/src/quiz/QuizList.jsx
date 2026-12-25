@@ -86,7 +86,11 @@ export default function QuizList({ account, canManage, onTake, onCreate, onEdit 
                             </p>
                         </div>
 
-                        {canManage && toDelete !== quiz.id && (
+                        {quiz.canEdit && quiz.answered && (
+                            <span className="quiz-muted">Déjà passé par un étudiant</span>
+                        )}
+
+                        {quiz.canEdit && !quiz.answered && toDelete !== quiz.id && (
                             <div className="quiz-actions">
                                 <button type="button" className="quiz-button light" onClick={() => onEdit(quiz.id)}>
                                     <Pencil size={16} /> Modifier
@@ -97,7 +101,7 @@ export default function QuizList({ account, canManage, onTake, onCreate, onEdit 
                             </div>
                         )}
 
-                        {canManage && toDelete === quiz.id && (
+                        {quiz.canEdit && !quiz.answered && toDelete === quiz.id && (
                             <div className="quiz-actions">
                                 <span>Supprimer ce quiz ?</span>
                                 <button type="button" className="quiz-button danger-full" onClick={() => remove(quiz.id)}>

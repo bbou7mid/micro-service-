@@ -46,14 +46,16 @@ public class QuizMapper {
         );
     }
 
-    public QuizSummaryResponse toSummaryResponse(Quiz quiz) {
+    public QuizSummaryResponse toSummaryResponse(Quiz quiz, boolean canEdit, boolean answered) {
         return new QuizSummaryResponse(
             quiz.getId(),
             quiz.getCourseId(),
             quiz.getTitle(),
             quiz.getDifficulty(),
             quiz.getDurationMin(),
-            quiz.getQuestions().size()
+            quiz.getQuestions().size(),
+            canEdit,
+            answered
         );
     }
 

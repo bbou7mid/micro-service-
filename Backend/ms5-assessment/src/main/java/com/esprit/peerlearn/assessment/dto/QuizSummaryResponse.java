@@ -21,5 +21,11 @@ public record QuizSummaryResponse(
     Integer durationMin,
 
     @Schema(description = "Number of questions", example = "5")
-    Integer questionCount
+    Integer questionCount,
+
+    @Schema(description = "Whether the connected user is the author or an ADMIN", example = "true")
+    boolean canEdit,
+
+    @Schema(description = "Whether a student has already answered (the quiz can no longer change)", example = "false")
+    boolean answered
 ) {}

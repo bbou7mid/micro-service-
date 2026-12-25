@@ -69,7 +69,7 @@ public class QuizController {
         @Parameter(description = "Page size (1-100). Omit to get the whole list")
         @RequestParam(required = false) Integer size
     ) {
-        return quizService.listQuizzes(courseId, difficulty, page, size);
+        return quizService.listQuizzes(courseId, difficulty, page, size, currentUserResolver.resolve());
     }
 
     @GetMapping("/{id}")

@@ -54,7 +54,8 @@ public class QuizService {
     }
 
     @Transactional(readOnly = true)
-    public List<QuizSummaryResponse> listQuizzes(Long courseId, Difficulty difficulty, int page, Integer size) {
+    public List<QuizSummaryResponse> listQuizzes(Long courseId, Difficulty difficulty, int page, Integer size,
+                                                 CurrentUser user) {
         if (page < 0 || (size != null && (size < 1 || size > 100))) {
             throw new BadRequestException("page must be >= 0 and size between 1 and 100");
         }
@@ -73,8 +74,9 @@ public class QuizService {
             quizzes = quizRepository.findAll(pageable).getContent();
         }
 
+        Set<Long> answered = attemptRepository.findAnsweredQuizIds();
         return quizzes.stream()
-            .map(quizMapper::toSummaryResponse)
+            .map(q -> quizMapper.toSummaryResponse(q, canEdit(q, user), answered.contains(q.getId())))
             .collect(Collectors.toList());
     }
 
@@ -103,14 +105,18 @@ public class QuizService {
         quizRepository.delete(quiz);
     }
 
+    private boolean canEdit(Quiz quiz, CurrentUser user) {
+        return user.hasRole("ADMIN")
+            || user.hasRole("TEACHER") && user.userId() != null && user.userId().equals(quiz.getCreatedBy());
+    }
+
     /** Auteur ou ADMIN, et aucun resultat enregistre. */
     private Quiz editableQuiz(Long id, CurrentUser user) {
         Quiz quiz = quizRepository.findByIdWithQuestions(id);
         if (quiz == null) {
             throw new ResourceNotFoundException("Quiz not found");
         }
-        boolean author = user.hasRole("TEACHER") && user.userId() != null && user.userId().equals(quiz.getCreatedBy());
-        if (!user.hasRole("ADMIN") && !author) {
+        if (!canEdit(quiz, user)) {
             throw new ForbiddenException("Only the author or an ADMIN can change this quiz");
         }
         if (attemptRepository.existsByQuizId(id)) {
