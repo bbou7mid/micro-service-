@@ -163,6 +163,12 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Surveillance (Prometheus) -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <dependencyManagement>
@@ -225,6 +231,17 @@
                 </executions>
             </plugin>
 
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- les tests n'ont pas besoin du Config Server -->
+                        <CONFIG_IMPORT>optional:file:./aucun.properties</CONFIG_IMPORT>
+                        <spring.cloud.config.enabled>false</spring.cloud.config.enabled>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 

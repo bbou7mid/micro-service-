@@ -63,7 +63,9 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
                                 "/actuator/health",
-                                "/actuator/info"
+                                "/actuator/info",
+                                "/actuator/prometheus",
+                                "/error" // sinon une erreur 400 devient 403
                         ).permitAll()
 
                         .requestMatchers(
