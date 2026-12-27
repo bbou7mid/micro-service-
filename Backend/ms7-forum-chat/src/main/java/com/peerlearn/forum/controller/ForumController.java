@@ -62,6 +62,7 @@ public class ForumController {
     @PostMapping("/answers/{id}/vote")
     @Operation(summary = "Voter pour une reponse (une seule fois)")
     @ApiResponse(responseCode = "200", description = "Vote compte")
+    @ApiResponse(responseCode = "403", description = "Vous etes l'auteur de la reponse")
     @ApiResponse(responseCode = "404", description = "Reponse inconnue")
     @ApiResponse(responseCode = "409", description = "Deja vote")
     public AnswerResponse vote(@PathVariable String id) {

@@ -21,8 +21,13 @@ public class FeignCourseGateway implements CourseGateway {
 
     @Override
     public boolean courseExists(Long courseId) {
+        return courseExists(courseId, request.getHeader("Authorization"));
+    }
+
+    @Override
+    public boolean courseExists(Long courseId, String authorization) {
         try {
-            return client.exists(courseId, request.getHeader("Authorization"));
+            return client.exists(courseId, authorization);
         } catch (FeignException e) {
             // MS3 injoignable : on accepte un cours deja annonce par CourseCreated
             log.warn("Course service call failed: {}", e.getMessage());

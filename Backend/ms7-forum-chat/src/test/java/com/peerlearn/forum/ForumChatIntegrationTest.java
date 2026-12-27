@@ -55,7 +55,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
@@ -92,6 +94,7 @@ class ForumChatIntegrationTest {
     void setUp() {
         questions.deleteAll();
         when(courses.courseExists(anyLong())).thenReturn(true);
+        when(courses.courseExists(anyLong(), anyString())).thenReturn(true);
         http.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory()); // PATCH
     }
 
@@ -140,6 +143,15 @@ class ForumChatIntegrationTest {
         assertThat(codes.stream().filter(c -> c == 200)).hasSize(1);
         assertThat(call(HttpMethod.POST, url, null, 4L, "TEACHER").getBody().get("votes").asInt()).isEqualTo(2);
         assertThat(status(HttpMethod.POST, "/api/forum/answers/inconnu/vote", null, 3L, "STUDENT")).isEqualTo(404);
+    }
+
+    @Test
+    void vote_forOwnAnswer_isForbidden() throws Exception {
+        String question = ask(1L);
+        String url = "/api/forum/answers/" + answer(question, 2L) + "/vote";
+        assertThat(status(HttpMethod.POST, url, null, 2L, "STUDENT")).isEqualTo(403);
+        assertThat(call(HttpMethod.GET, "/api/forum/questions/" + question, null, 1L, "STUDENT")
+            .getBody().get("answers").get(0).get("votes").asInt()).isZero();
     }
 
     @Test
@@ -223,6 +235,18 @@ class ForumChatIntegrationTest {
         StompSession session = connect(token(1L, "STUDENT", secret), errors);
         session.send("/topic/chat/42", Map.of("content", "faux", "senderId", 5));
         assertThat(errors.poll(5, TimeUnit.SECONDS)).isNotNull();
+    }
+
+    @Test
+    void chat_refusesUnknownCourse_forReadingAndWriting() throws Exception {
+        when(courses.courseExists(eq(99L), anyString())).thenReturn(false);
+        BlockingQueue<String> writing = new LinkedBlockingQueue<>();
+        connect(token(1L, "STUDENT", secret), writing).send("/app/chat/99", Map.of("content", "Perdu"));
+        assertThat(writing.poll(5, TimeUnit.SECONDS)).isNotNull();
+        BlockingQueue<String> reading = new LinkedBlockingQueue<>();
+        connect(token(1L, "STUDENT", secret), reading).subscribe("/topic/chat/99", new StompSessionHandlerAdapter() { });
+        assertThat(reading.poll(5, TimeUnit.SECONDS)).isNotNull();
+        assertThat(call(HttpMethod.GET, "/api/forum/chat/99/messages", null, 1L, "STUDENT").getBody()).isEmpty();
     }
 
     // ---- outils

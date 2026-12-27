@@ -15,4 +15,9 @@ public class StubCourseGateway implements CourseGateway {
     public boolean courseExists(Long courseId) {
         return true;
     }
+
+    @Override
+    public boolean courseExists(Long courseId, String authorization) {
+        return true;
+    }
 }

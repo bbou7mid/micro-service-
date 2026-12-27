@@ -87,9 +87,12 @@ public class ForumService {
             .build()));
     }
 
-    /** Un seul vote par personne : le controle et l'ajout se font en une operation atomique dans MongoDB. */
+    /** Un seul vote par personne, jamais pour sa propre reponse : le controle et l'ajout se font en une operation atomique dans MongoDB. */
     public AnswerResponse vote(String answerId, CurrentUser user) {
         requireAccount(user);
+        if (user.userId().equals(answerById(answerId).getAuthorId())) {
+            throw new ForbiddenException("You cannot vote for your own answer");
+        }
         Answer updated = mongo.findAndModify(
             Query.query(where("_id").is(answerId).and("voterIds").ne(user.userId())),
             new Update().addToSet("voterIds", user.userId()).inc("votes", 1),
