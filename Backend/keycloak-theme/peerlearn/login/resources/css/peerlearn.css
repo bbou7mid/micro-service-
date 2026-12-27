@@ -1,0 +1,68 @@
+/* Couleurs du site PeerLearn (frontend/src/App.css) */
+:root {
+    --pf-v5-global--primary-color--100: #7c3aed;
+    --pf-v5-global--primary-color--200: #6d28d9;
+    --pf-v5-global--link--Color: #6d28d9;
+    --pf-v5-global--link--Color--hover: #5b21b6;
+}
+
+html, body, .login-pf body {
+    background: none;
+}
+
+body#keycloak-bg {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, .35), transparent 40%),
+        linear-gradient(145deg, #10102e, #21174e);
+}
+
+#kc-header-wrapper {
+    color: #fff;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.pf-v5-c-login__main {
+    overflow: hidden;
+    background: #fff;
+    border: 0;
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+
+.pf-v5-c-login__main-header {
+    border-top: 0;
+}
+
+.pf-v5-c-title {
+    color: #17152e;
+    font-weight: 800;
+}
+
+.pf-v5-c-form__label-text {
+    color: #302d45;
+    font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary {
+    padding: 12px;
+    background: linear-gradient(135deg, #7c3aed, #6366f1);
+    border-radius: 12px;
+    font-weight: 700;
+}
+
+.pf-v5-c-button.pf-m-primary:hover,
+.pf-v5-c-button.pf-m-primary:focus-visible {
+    background: #5b21b6;
+}
+
+#kc-header-wrapper {
+    font-size: 2.25rem;
+}
+
+.pf-v5-c-form-control:focus-within {
+    --pf-v5-c-form-control--focus-within--after--BorderBottomColor: #7c3aed;
+    --pf-v5-c-form-control--after--BorderBottomColor: #7c3aed;
+}

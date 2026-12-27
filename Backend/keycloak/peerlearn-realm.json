@@ -4,6 +4,10 @@
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
+  "loginTheme": "peerlearn",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "accessTokenLifespan": 3600,
   "roles": {
     "realm": [
@@ -24,10 +28,16 @@
   "clients": [
     {
       "clientId": "peerlearn-app",
-      "name": "PeerLearn (connexion par MS1)",
+      "name": "PeerLearn",
       "enabled": true,
       "publicClient": true,
-      "standardFlowEnabled": false,
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
       "directAccessGrantsEnabled": true,
       "protocol": "openid-connect",
       "protocolMappers": [
