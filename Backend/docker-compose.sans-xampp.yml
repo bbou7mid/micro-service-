@@ -1,0 +1,19 @@
+# La base de MS5 dans Docker au lieu de XAMPP :
+# docker compose -f docker-compose.yml -f docker-compose.sans-xampp.yml up -d
+services:
+  ms5-assessment:
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/peerlearn_assessment?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USER: root
+      DB_PASSWORD: root
+    depends_on:
+      mysql:
+        condition: service_healthy
+  ms5-assessment-2:
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/peerlearn_assessment?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USER: root
+      DB_PASSWORD: root
+    depends_on:
+      mysql:
+        condition: service_healthy

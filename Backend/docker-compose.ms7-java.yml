@@ -1,0 +1,12 @@
+# Remettre l'ancienne version Java de MS7 :
+# docker compose -f docker-compose.yml -f docker-compose.ms7-java.yml up -d --build ms7-forum-chat
+services:
+  ms7-forum-chat:
+    build: ./ms7-forum-chat
+    image: peerlearn-complete-ms7-forum-java
+    environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
+      SPRING_PROFILES_ACTIVE: docker
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8087/actuator/health || exit 1"]
+      start_period: 60s

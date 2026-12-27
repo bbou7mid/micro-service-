@@ -52,6 +52,8 @@ services:
     ports:
       - "8180:8080"
     volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak-theme/peerlearn:/opt/keycloak/themes/peerlearn:ro
       - ./keycloak:/opt/keycloak/data/import:ro
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/peerlearn HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r line <&3 && [[ $$line == *200* ]]"]
@@ -77,12 +79,16 @@ services:
     ports:
       - "8080:8080"
     environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
+      SPRING_PROFILES_ACTIVE: docker
       EUREKA_URL: http://eureka-server:8761/eureka/
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
       AUTH_KEYCLOAK_ENABLED: "true"
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
+      config-server:
+        condition: service_healthy
       eureka-server:
         condition: service_started
 
@@ -92,6 +98,7 @@ services:
     ports:
       - "8081:8081"
     environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       SPRING_PROFILES_ACTIVE: docker
       AUTH_KEYCLOAK_ENABLED: "true"
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
@@ -99,6 +106,8 @@ services:
       AUTH_SEED_ENABLED: "true"
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
     depends_on:
+      config-server:
+        condition: service_healthy
       mysql:
         condition: service_healthy
       rabbitmq:
@@ -116,6 +125,8 @@ services:
     volumes:
       - ms2_data:/app/data
     environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
+      SPRING_PROFILES_ACTIVE: docker
       SERVER_PORT: "8082"
       RABBIT_HOST: rabbitmq
       EUREKA_ENABLED: "true"
@@ -126,6 +137,8 @@ services:
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
+      config-server:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       eureka-server:
@@ -136,6 +149,7 @@ services:
     ports:
       - "8083:8083"
     environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       SPRING_PROFILES_ACTIVE: docker
       SERVER_PORT: "8083"
       DB_URL: "jdbc:mysql://mysql:3306/peerlearn_course_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
@@ -153,6 +167,8 @@ services:
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
+      config-server:
+        condition: service_healthy
       mysql:
         condition: service_healthy
       rabbitmq:
@@ -166,6 +182,7 @@ services:
     ports:
       - "8086:8086"
     environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       SPRING_PROFILES_ACTIVE: docker
       ANALYTICS_SEED_ENABLED: "true"
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
@@ -173,6 +190,8 @@ services:
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
+      config-server:
+        condition: service_healthy
       mysql:
         condition: service_healthy
       rabbitmq:
@@ -183,6 +202,8 @@ services:
     build: ./ms4-tutoring
     container_name: peerlearn-ms4-tutoring
     environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
+      SPRING_PROFILES_ACTIVE: docker
       DB_URL: "jdbc:mysql://mysql:3306/tutoring_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true"
       DB_USER: root
       DB_PASSWORD: root
@@ -194,6 +215,8 @@ services:
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
+      config-server:
+        condition: service_healthy
       mysql:
         condition: service_healthy
       rabbitmq:
@@ -202,10 +225,12 @@ services:
         condition: service_started
   ms5-assessment:
     build: ./ms5-assessment
+    image: peerlearn-complete-ms5-assessment
     container_name: peerlearn-ms5-assessment
     ports:
       - "8085:8085"
     environment:
+      CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       SPRING_PROFILES_ACTIVE: docker
       DB_URL: "jdbc:mysql://host.docker.internal:3306/peerlearn_assessment?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
       DB_USER: root
@@ -218,23 +243,57 @@ services:
       AUTH_KEYCLOAK_ENABLED: "true"
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
     depends_on:
+      config-server:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       eureka-server:
         condition: service_started
+  # Deuxieme exemplaire de MS5 : la gateway envoie les demandes a l'un puis a l'autre.
+  # Il attend le premier, qui cree les tables au premier demarrage.
+  ms5-assessment-2:
+    extends:
+      service: ms5-assessment
+    build: !reset null # meme image que le premier
+    container_name: peerlearn-ms5-assessment-2
+    ports: !override
+      - "8095:8085"
+    depends_on:
+      ms5-assessment:
+        condition: service_healthy
+
+  # MS7 en Node.js. L'ancienne version Java : docker-compose.ms7-java.yml
   ms7-forum-chat:
-    build: ./ms7-forum-chat
+    build: ./ms7-forum-node
     container_name: peerlearn-ms7-forum-chat
     ports:
       - "8087:8087"
     environment:
-      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      PROFILE: docker
+      INTEGRATION_MODE: integrated
+      MONGO_URI: mongodb://mongodb:27017/peerlearn_forum
+      RABBIT_HOST: rabbitmq
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://eureka-server:8761/eureka/
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
       AUTH_KEYCLOAK_ENABLED: "true"
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8087/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     depends_on:
+      config-server:
+        condition: service_healthy
       mongodb:
         condition: service_healthy
       rabbitmq:
@@ -242,8 +301,59 @@ services:
       eureka-server:
         condition: service_started
 
+  # Configuration centralisee (dossier config-repo)
+  config-server:
+    build: ./config-server
+    container_name: peerlearn-config-server
+    ports:
+      - "127.0.0.1:8888:8888"
+    environment:
+      CONFIG_REPO: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8888/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Site React servi par nginx
+  frontend:
+    build: ../Frontend
+    container_name: peerlearn-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
+  # Surveillance
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: peerlearn-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: peerlearn-grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/peerlearn.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
 volumes:
   mysql_data:
+  keycloak_data:
   ms2_data:
   mongo_data:
 

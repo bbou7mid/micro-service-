@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  - job_name: peerlearn
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - api-gateway:8080
+          - eureka-server:8761
+          - config-server:8888
+          - ms1-auth:8081
+          - ms2-profile:8082
+          - ms3-course-resource:8083
+          - ms4-tutoring:8084
+          - ms5-assessment:8085
+          - ms5-assessment-2:8085
+          - ms6-analytics:8086
+          - ms7-forum-chat:8087
