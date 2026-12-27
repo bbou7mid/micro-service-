@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
     GraduationCap,
     BookOpen,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import authService from './services/authService'
+import keycloakService from './services/keycloakService'
 import CourseSpace from './courses/CourseSpace'
 import QuizSpace from './quiz/QuizSpace'
 import TutoringSpace from './tutoring/TutoringSpace'
@@ -48,6 +49,24 @@ function App() {
     const [loading, setLoading] = useState(false)
     const [account, setAccount] = useState(null)
     const [space, setSpace] = useState(null)
+
+    // Retour de la page de connexion de Keycloak
+    useEffect(() => {
+        let active = true
+        const finish = async () => {
+            const tokens = await keycloakService.finishLogin()
+            if (!tokens || !active) return
+            authService.saveSession({ ...tokens, account: null })
+            const user = await authService.getCurrentUser()
+            if (active) setAccount(user)
+        }
+        finish().catch(() => {
+            if (!active) return
+            authService.logout()
+            setMessage('La connexion avec Keycloak a échoué. Réessayez.')
+        })
+        return () => { active = false }
+    }, [])
 
     const changeMode = (register) => {
         setIsRegister(register)
@@ -113,7 +132,10 @@ function App() {
     }
 
     const handleLogout = () => {
+        const idToken = sessionStorage.getItem('idToken')
         authService.logout()
+        // ferme aussi la session ouverte sur la page de Keycloak
+        if (idToken) keycloakService.logout(idToken)
         setAccount(null)
         setSpace(null)
         setPassword('')
@@ -399,6 +421,18 @@ function App() {
 
                                     {!loading && <ArrowRight size={20} />}
                                 </button>
+
+                                {!isRegister && (
+                                    <button
+                                        type="button"
+                                        className="keycloak-button"
+                                        disabled={loading}
+                                        onClick={() => keycloakService.login()}
+                                    >
+                                        <ShieldCheck size={18} />
+                                        Se connecter avec Keycloak
+                                    </button>
+                                )}
 
                                 {message && (
                                     <p className="form-message" role="status">

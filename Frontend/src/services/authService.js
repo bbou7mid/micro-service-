@@ -32,6 +32,7 @@ const authService = {
 
         storage.setItem('accessToken', data.accessToken)
         storage.setItem('account', JSON.stringify(data.account))
+        if (data.idToken) storage.setItem('idToken', data.idToken)
     },
 
     getToken() {
@@ -66,6 +67,7 @@ const authService = {
 
         sessionStorage.removeItem('accessToken')
         sessionStorage.removeItem('account')
+        sessionStorage.removeItem('idToken')
     },
 
 }

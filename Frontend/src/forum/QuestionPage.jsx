@@ -117,7 +117,8 @@ export default function QuestionPage({ id, account, courses, onBack }) {
                                         type="button"
                                         className="quiz-button light"
                                         aria-label={`Voter pour cette réponse, ${a.votes} vote${a.votes > 1 ? 's' : ''}`}
-                                        disabled={busy}
+                                        title={a.authorId === account.id ? 'Vous ne pouvez pas voter pour votre réponse' : undefined}
+                                        disabled={busy || a.authorId === account.id}
                                         onClick={() => run(() => forumService.vote(a.id))}
                                     >
                                         <ThumbsUp size={16} /> {a.votes}
