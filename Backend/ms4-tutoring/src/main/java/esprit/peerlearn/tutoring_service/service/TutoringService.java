@@ -72,12 +72,19 @@ public class TutoringService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Seuls l'auteur de la demande ou le tuteur peuvent accepter");
         }
+        if (!"OPEN".equals(request.getStatus())) {
+            throw alreadyAccepted();
+        }
         if (sessions.existsByTutorIdAndScheduledAtAndStatus(
                 dto.tutorId(), dto.scheduledAt(), SessionStatus.PLANNED)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Le tuteur a déjà une séance à cet horaire");
         }
 
+        if (requests.markMatched(requestId) == 0) {
+            throw alreadyAccepted();
+        }
+        request.setStatus("MATCHED");
         TutoringSession session = new TutoringSession();
         session.setTutorId(dto.tutorId());
         session.setScheduledAt(dto.scheduledAt());
@@ -85,9 +92,11 @@ public class TutoringService {
         session.setStatus(SessionStatus.PLANNED);
         session.setHelpRequest(request);
 
-        request.setStatus("MATCHED");
-        requests.save(request);
         return sessions.save(session);
+    }
+
+    private static ResponseStatusException alreadyAccepted() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande a déjà été acceptée");
     }
 
     @Transactional
