@@ -1,0 +1,96 @@
+# Lance les tests de chaque microservice et construit le site a chaque envoi.
+# Dossiers du depot GitHub : Backend/ et Frontend/
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - config-server
+          - eureka-server
+          - api-gateway
+          - ms1-auth
+          - ms2-profile
+          - ms3-course-resource
+          - ms4-tutoring
+          - ms5-assessment
+          - ms6-analytics
+          - ms7-forum-chat
+    services:
+      # utilise par les tests de MS3 et MS4
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Tests
+        if: matrix.service != 'ms3-course-resource' && matrix.service != 'ms4-tutoring'
+        working-directory: Backend/${{ matrix.service }}
+        run: mvn -B -ntp verify
+      - name: Tests de MS3 et MS4 (avec MySQL)
+        if: matrix.service == 'ms3-course-resource' || matrix.service == 'ms4-tutoring'
+        working-directory: Backend/${{ matrix.service }}
+        env:
+          DB_URL: jdbc:mysql://localhost:3306/peerlearn_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+          DB_USER: root
+          DB_PASSWORD: root
+        run: mvn -B -ntp verify
+
+  # MS7 en Node.js, teste avec un vrai MongoDB
+  ms7-node:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/ms7-forum-node
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backend/ms7-forum-node/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
