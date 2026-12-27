@@ -1,0 +1,23 @@
+{
+  "name": "ms7-forum-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PeerLearn - MS7 forum et chat, en Node.js",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-timeout=30000"
+  },
+  "dependencies": {
+    "amqplib": "^2.4.5",
+    "express": "^5.3.0",
+    "jose": "^6.3.1",
+    "mongodb": "^8.0.0",
+    "prom-client": "^15.1.3",
+    "swagger-ui-express": "^5.0.1",
+    "ws": "^8.23.4"
+  }
+}
