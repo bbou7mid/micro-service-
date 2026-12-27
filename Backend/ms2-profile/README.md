@@ -13,11 +13,11 @@ Aucune clé étrangère entre services : `accountId` (MS1) et `courseId` (MS3) s
 ## Endpoints
 | Verbe | Endpoint | Codes |
 |---|---|---|
-| POST | /api/profiles | 201, 400, 409 |
+| POST | /api/profiles | 201, 400, 403, 409 |
 | GET | /api/profiles/{id} | 200, 404 |
-| PUT | /api/profiles/{id} | 200, 400, 404 |
-| POST | /api/profiles/{id}/subjects | 201, 400, 404 |
-| POST | /api/profiles/{id}/availabilities | 201, 400, 404 |
+| PUT | /api/profiles/{id} | 200, 400, 403, 404 |
+| POST | /api/profiles/{id}/subjects | 201, 400, 403, 404 |
+| POST | /api/profiles/{id}/availabilities | 201, 400, 403, 404 |
 | GET | /api/profiles/tutors?courseId= | 200 (400 si `courseId` absent) |
 | GET | /api/profiles/{id}/reputation | 200, 404 |
 | GET | /api/profiles/by-account/{accountId} | 200, 404 — *extra*, utile au front (il ne connaît que l'accountId) |
@@ -25,6 +25,7 @@ Aucune clé étrangère entre services : `accountId` (MS1) et `courseId` (MS3) s
 Tous les endpoints exigent une identité (sinon **401**). Rôles : STUDENT, TEACHER, ADMIN (aucune restriction de rôle dans la spec MS2).
 
 Règles :
+- Chacun ne modifie que son propre profil (sinon 403), sauf l'administrateur.
 - `POST /api/profiles` : `accountId` facultatif (par défaut le compte de l'appelant) ; 409 si le compte a déjà un profil
   (le profil est normalement créé automatiquement par l'événement `AccountRegistered`, il se complète alors avec `PUT`).
 - `subjects` : idempotent (redéclarer la même matière + type ne crée pas de doublon) ; `type` inconnu → 400.

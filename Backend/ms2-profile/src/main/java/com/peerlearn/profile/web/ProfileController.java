@@ -22,13 +22,13 @@ public class ProfileController {
         this.service = service;
     }
 
-    /** 201, 400, 409 */
+    /** 201, 400, 403, 409 */
     @PostMapping
     public ResponseEntity<ProfileResponse> create(@Valid @RequestBody ProfileRequest request,
                                                   @AuthenticationPrincipal AuthUser caller) {
         Long accountId = request.accountId() != null ? request.accountId()
                 : (caller != null ? caller.accountId() : null);
-        ProfileResponse created = service.create(accountId, request.fullName(), request.level());
+        ProfileResponse created = service.create(accountId, request.fullName(), request.level(), caller);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
@@ -52,24 +52,27 @@ public class ProfileController {
         return service.get(id);
     }
 
-    /** 200, 400, 404 */
+    /** 200, 400, 403, 404 */
     @PutMapping("/{id}")
-    public ProfileResponse update(@PathVariable Long id, @Valid @RequestBody UpdateProfileRequest request) {
-        return service.update(id, request);
+    public ProfileResponse update(@PathVariable Long id, @Valid @RequestBody UpdateProfileRequest request,
+                                  @AuthenticationPrincipal AuthUser caller) {
+        return service.update(id, request, caller);
     }
 
-    /** 201, 400, 404 */
+    /** 201, 400, 403, 404 */
     @PostMapping("/{id}/subjects")
     public ResponseEntity<SubjectResponse> addSubject(@PathVariable Long id,
-                                                      @Valid @RequestBody SubjectRequest request) {
-        return ResponseEntity.status(201).body(service.addSubject(id, request));
+                                                      @Valid @RequestBody SubjectRequest request,
+                                                      @AuthenticationPrincipal AuthUser caller) {
+        return ResponseEntity.status(201).body(service.addSubject(id, request, caller));
     }
 
-    /** 201, 400, 404 */
+    /** 201, 400, 403, 404 */
     @PostMapping("/{id}/availabilities")
     public ResponseEntity<AvailabilityResponse> addAvailability(@PathVariable Long id,
-                                                                @Valid @RequestBody AvailabilityRequest request) {
-        return ResponseEntity.status(201).body(service.addAvailability(id, request));
+                                                                @Valid @RequestBody AvailabilityRequest request,
+                                                                @AuthenticationPrincipal AuthUser caller) {
+        return ResponseEntity.status(201).body(service.addAvailability(id, request, caller));
     }
 
     /** 200, 404 */

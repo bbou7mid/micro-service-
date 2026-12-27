@@ -3,7 +3,9 @@ package com.peerlearn.profile.service;
 import com.peerlearn.profile.dto.*;
 import com.peerlearn.profile.event.AccountRegisteredEvent;
 import com.peerlearn.profile.event.SessionRatedEvent;
+import com.peerlearn.profile.config.AuthUser;
 import com.peerlearn.profile.exception.ConflictException;
+import com.peerlearn.profile.exception.ForbiddenException;
 import com.peerlearn.profile.exception.NotFoundException;
 import com.peerlearn.profile.model.Availability;
 import com.peerlearn.profile.model.ProfileSubject;
@@ -45,11 +47,12 @@ public class ProfileService {
 
     // ------------------------------------------------------------------ API REST
 
-    /** 201, 400 (accountId absent), 409 (profil deja existant pour ce compte). */
-    public ProfileResponse create(Long accountId, String fullName, String level) {
+    /** 201, 400 (accountId absent), 403 (compte d'un autre), 409 (profil deja existant pour ce compte). */
+    public ProfileResponse create(Long accountId, String fullName, String level, AuthUser caller) {
         if (accountId == null) {
             throw new IllegalArgumentException("accountId est requis (absent de la requete et du jeton)");
         }
+        requireSelf(accountId, caller);
         if (profiles.existsByAccountId(accountId)) {
             throw new ConflictException("Un profil existe deja pour le compte " + accountId);
         }
@@ -70,17 +73,17 @@ public class ProfileService {
                 .orElseThrow(() -> new NotFoundException("Aucun profil pour le compte " + accountId));
     }
 
-    /** 200, 400, 404 */
-    public ProfileResponse update(Long id, UpdateProfileRequest r) {
-        StudentProfile p = find(id);
+    /** 200, 400, 403, 404 */
+    public ProfileResponse update(Long id, UpdateProfileRequest r, AuthUser caller) {
+        StudentProfile p = findOwn(id, caller);
         p.setFullName(r.fullName().trim());
         p.setLevel(blankToNull(r.level()));
         return toResponse(p);
     }
 
-    /** 201, 400, 404. Idempotent : redeclarer la meme matiere/type renvoie l'existante. */
-    public SubjectResponse addSubject(Long profileId, SubjectRequest r) {
-        StudentProfile p = find(profileId);
+    /** 201, 400, 403, 404. Idempotent : redeclarer la meme matiere/type renvoie l'existante. */
+    public SubjectResponse addSubject(Long profileId, SubjectRequest r, AuthUser caller) {
+        StudentProfile p = findOwn(profileId, caller);
         ProfileSubject s = subjects.findByProfileIdAndCourseIdAndType(profileId, r.courseId(), r.type())
                 .orElseGet(() -> {
                     ProfileSubject saved = subjects.save(new ProfileSubject(p, r.courseId(), r.type()));
@@ -90,9 +93,9 @@ public class ProfileService {
         return toResponse(s);
     }
 
-    /** 201, 400 (jour inconnu, fin <= debut), 404 */
-    public AvailabilityResponse addAvailability(Long profileId, AvailabilityRequest r) {
-        StudentProfile p = find(profileId);
+    /** 201, 400 (jour inconnu, fin <= debut), 403, 404 */
+    public AvailabilityResponse addAvailability(Long profileId, AvailabilityRequest r, AuthUser caller) {
+        StudentProfile p = findOwn(profileId, caller);
         DayOfWeek day = parseDay(r.dayOfWeek());
         if (!r.endTime().isAfter(r.startTime())) {
             throw new IllegalArgumentException("endTime doit etre posterieure a startTime");
@@ -163,6 +166,19 @@ public class ProfileService {
 
     private StudentProfile find(Long id) {
         return profiles.findById(id).orElseThrow(() -> new NotFoundException("Profil introuvable : " + id));
+    }
+
+    /** Chacun ne modifie que son propre profil, sauf l'administrateur. */
+    private StudentProfile findOwn(Long id, AuthUser caller) {
+        StudentProfile p = find(id);
+        requireSelf(p.getAccountId(), caller);
+        return p;
+    }
+
+    private static void requireSelf(Long accountId, AuthUser caller) {
+        if (!"ADMIN".equals(caller.role()) && !accountId.equals(caller.accountId())) {
+            throw new ForbiddenException("Vous ne pouvez modifier que votre propre profil");
+        }
     }
 
     private static DayOfWeek parseDay(String raw) {

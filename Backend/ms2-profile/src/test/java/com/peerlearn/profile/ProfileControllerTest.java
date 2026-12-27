@@ -11,6 +11,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
+
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.startsWith;
@@ -114,6 +116,24 @@ class ProfileControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void anotherStudentsProfile_isForbidden_exceptForAdmin() throws Exception {
+        long id = createProfile(1, "Sara");
+        String url = "/api/profiles/" + id;
+        String name = "{\"fullName\":\"Pirate\"}";
+        mvc.perform(asStudent(put(url), 2).content(name)).andExpect(status().isForbidden());
+        mvc.perform(asStudent(post(url + "/subjects"), 2).content("{\"courseId\":10,\"type\":\"NEED\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(asStudent(post(url + "/availabilities"), 2)
+                        .content("{\"dayOfWeek\":\"MONDAY\",\"startTime\":\"10:00\",\"endTime\":\"11:00\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(asStudent(post("/api/profiles"), 2).content("{\"accountId\":3,\"fullName\":\"Autre\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(asStudent(get(url), 2)).andExpect(status().isOk()).andExpect(jsonPath("$.fullName", is("Sara")));
+        mvc.perform(put(url).header("X-User-Role", "ADMIN").header("X-User-Id", "9")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"Sara B.\"}")).andExpect(status().isOk());
+    }
+
     // ---------------------------------------------------------------- subjects
 
     @Test
@@ -192,13 +212,14 @@ class ProfileControllerTest {
         long e = createProfile(5, "Eli");     // STRENGTH cours 11 -> exclu
         long f = createProfile(6, "Farah");   // STRENGTH cours 10, jamais notee -> en dernier
 
-        for (long id : new long[]{a, b, c, f}) {
-            mvc.perform(asStudent(post("/api/profiles/" + id + "/subjects"), 1)
+        Map<Long, Integer> accounts = Map.of(a, 1, b, 2, c, 3, f, 6);
+        for (long id : accounts.keySet()) {
+            mvc.perform(asStudent(post("/api/profiles/" + id + "/subjects"), accounts.get(id))
                     .content("{\"courseId\":10,\"type\":\"STRENGTH\"}")).andExpect(status().isCreated());
         }
-        mvc.perform(asStudent(post("/api/profiles/" + d + "/subjects"), 1)
+        mvc.perform(asStudent(post("/api/profiles/" + d + "/subjects"), 4)
                 .content("{\"courseId\":10,\"type\":\"NEED\"}")).andExpect(status().isCreated());
-        mvc.perform(asStudent(post("/api/profiles/" + e + "/subjects"), 1)
+        mvc.perform(asStudent(post("/api/profiles/" + e + "/subjects"), 5)
                 .content("{\"courseId\":11,\"type\":\"STRENGTH\"}")).andExpect(status().isCreated());
 
         service.applySessionRated(new SessionRatedEvent(1L, a, 5, null));
