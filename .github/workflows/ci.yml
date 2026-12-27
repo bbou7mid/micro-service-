@@ -13,6 +13,9 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash # une erreur de mvn n'est pas cachee par tee
     strategy:
       fail-fast: false
       matrix:
@@ -39,8 +42,8 @@ jobs:
           --health-cmd="mysqladmin ping -h localhost -proot"
           --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -48,7 +51,7 @@ jobs:
       - name: Tests
         if: matrix.service != 'ms3-course-resource' && matrix.service != 'ms4-tutoring'
         working-directory: Backend/${{ matrix.service }}
-        run: mvn -B -ntp verify
+        run: mvn -B -ntp verify 2>&1 | tee tests.log
       - name: Tests de MS3 et MS4 (avec MySQL)
         if: matrix.service == 'ms3-course-resource' || matrix.service == 'ms4-tutoring'
         working-directory: Backend/${{ matrix.service }}
@@ -56,7 +59,13 @@ jobs:
           DB_URL: jdbc:mysql://localhost:3306/peerlearn_test?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
           DB_USER: root
           DB_PASSWORD: root
-        run: mvn -B -ntp verify
+        run: mvn -B -ntp verify 2>&1 | tee tests.log
+      - name: Raison de l'echec
+        if: failure()
+        working-directory: Backend/${{ matrix.service }}
+        run: |
+          grep -hE "ERROR|Caused by" tests.log target/surefire-reports/*.txt | cut -c1-400 | awk '!vu[$0]++' | head -8 \
+            | while IFS= read -r ligne; do echo "::error::$ligne"; done
 
   # MS7 en Node.js, teste avec un vrai MongoDB
   ms7-node:
@@ -70,8 +79,8 @@ jobs:
         ports:
           - 27017:27017
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -85,8 +94,8 @@ jobs:
       run:
         working-directory: Frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
