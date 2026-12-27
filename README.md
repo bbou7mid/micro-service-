@@ -8,7 +8,10 @@ Plateforme de tutorat entre étudiants, en microservices. Mini-projet ESPRIT MT-
 Site React (:5173) ──> API Gateway (:8080) ──> MS1 … MS7
                         │                        ├─ OpenFeign : appels directs
 Keycloak (:8180) ───────┤ jetons JWT             └─ RabbitMQ  : événements (peerlearn.events)
-Eureka (:8761) ─────────┘ registre
+Eureka (:8761) ─────────┤ registre
+Config Server (:8888) ──┘ configuration (dossier Backend/config-repo)
+
+Prometheus (:9090) ──> mesures ──> Grafana (:3001)
 ```
 
 | Service | Port | Rôle | Base | Responsable |
@@ -19,9 +22,9 @@ Eureka (:8761) ─────────┘ registre
 | ms4-tutoring | 8084 (interne) | Demandes, séances, évaluations | MySQL | Mohamed Koussay Elkar |
 | ms5-assessment | 8085 | Quiz, correction automatique, scores | MySQL (XAMPP) | Ahmed Mokhtar |
 | ms6-analytics | 8086 | Statistiques, classement, rapport | MySQL | Oussema Matmati |
-| ms7-forum-chat | 8087 | Forum, votes, modération, chat | MongoDB | Commun |
+| ms7-forum-node | 8087 | Forum, votes, modération, chat (**Node.js**) | MongoDB | Commun |
 
-Technologies : Java 17, Spring Boot 3, Spring Cloud (Gateway, Eureka, OpenFeign), Keycloak 25, RabbitMQ, MySQL, H2, MongoDB, Docker Compose, React 19 + Vite.
+Technologies : Java 17, Spring Boot 3, Node.js 22 (MS7), Spring Cloud (Gateway, Eureka, OpenFeign), Keycloak 25, RabbitMQ, MySQL, H2, MongoDB, Docker Compose, React 19 + Vite.
 
 ## Événements RabbitMQ
 
@@ -36,7 +39,7 @@ Technologies : Java 17, Spring Boot 3, Spring Cloud (Gateway, Eureka, OpenFeign)
 
 ## Lancer le projet
 
-À installer : Docker Desktop, Node.js 22 ou plus, XAMPP (MySQL sur le port 3306, utilisateur `root` sans mot de passe, pour MS5).
+À installer : Docker Desktop et XAMPP (MySQL sur le port 3306, utilisateur `root` sans mot de passe, pour MS5).
 
 1. Démarrer Docker Desktop, puis **MySQL** dans XAMPP.
 2. Depuis la racine du dépôt :
@@ -46,13 +49,14 @@ Technologies : Java 17, Spring Boot 3, Spring Cloud (Gateway, Eureka, OpenFeign)
    ```
    Le premier lancement télécharge les images : il peut être long.
 3. Vérifier que tous les services sont dans Eureka : http://localhost:8761
-4. Démarrer le site, depuis la racine du dépôt :
-   ```
-   cd Frontend
-   npm install
-   npm run dev
-   ```
-5. Ouvrir http://localhost:5173
+4. Ouvrir http://localhost:5173
+
+**Sans XAMPP** (la base de MS5 est alors dans Docker), depuis `Backend` :
+```
+docker compose -f docker-compose.yml -f docker-compose.sans-xampp.yml up -d --build
+```
+
+**Pour modifier le site** : `docker stop peerlearn-frontend`, puis dans `Frontend` : `npm install` et `npm run dev` (Node.js 22 ou plus).
 
 Les comptes de démonstration (administrateur, enseignant, étudiants) sont créés par `Backend/ms1-auth/src/main/java/com/peerlearn/auth/service/DevSeedService.java`.
 Une inscription crée un compte STUDENT ou TEACHER ; seul un administrateur peut donner le rôle ADMIN.
@@ -73,17 +77,46 @@ Une inscription crée un compte STUDENT ou TEACHER ; seul un administrateur peut
 
 | Quoi | Adresse |
 |---|---|
-| Swagger d'un service | `http://localhost:<port>/swagger-ui.html` |
+| Swagger de tous les services | http://localhost:8080/swagger-ui.html |
+| Swagger d'un seul service | `http://localhost:<port>/swagger-ui.html` |
+| Configuration d'un service | http://localhost:8888/assessment/docker |
+| Grafana (graphiques) | http://localhost:3001 |
+| Prometheus | http://localhost:9090 |
 | Keycloak (realm `peerlearn`) | http://localhost:8180 |
 | Eureka | http://localhost:8761 |
 | RabbitMQ | http://localhost:15672 |
 
+## Configuration centralisée
+
+Le Config Server lit le dossier `Backend/config-repo` :
+- `application.properties` : commun à tous les services branchés ;
+- `application-docker.properties` : les adresses dans Docker ;
+- `<nom du service>.properties` : les réglages d'un seul service.
+
+La gateway et les 7 microservices sont branchés (`spring.config.import` en Java, `src/config.js` dans MS7). Si le Config Server est arrêté, ils démarrent avec leur propre fichier.
+
+Après un changement dans `config-repo`, redémarrer le service concerné.
+
+## Répartition de charge
+
+MS5 tourne en 2 exemplaires (`ms5-assessment` et `ms5-assessment-2`), sur la même base. La gateway envoie les demandes à l'un puis à l'autre.
+Elle vérifie toutes les 5 secondes que chacun est vivant. Si un exemplaire est arrêté, l'autre répond.
+
+Pour le montrer : `docker stop peerlearn-ms5-assessment-2`, utiliser les quiz, puis `docker start peerlearn-ms5-assessment-2`. Le dernier graphique de Grafana montre les deux exemplaires.
+
+## Surveillance
+
+Prometheus lit `/actuator/prometheus` sur la gateway, Eureka, le Config Server et les 7 microservices. La gateway mesure aussi les requêtes et les temps de réponse des 7 microservices.
+
 ## Sécurité
+
+Deux façons de se connecter : le formulaire du site (par MS1) ou la page de Keycloak, avec le thème PeerLearn (`keycloak-theme`, OpenID Connect et PKCE).
 
 MS1 connecte l'utilisateur auprès de Keycloak et renvoie un jeton JWT. La passerelle et chaque service vérifient sa signature, puis le rôle (STUDENT, TEACHER, ADMIN).
 Les mots de passe et secrets de ce dépôt servent au développement seulement.
 
 ## Tests
 
-`mvn test` dans le dossier d'un service. MS3 a besoin d'un MySQL (`DB_URL`, `DB_USER`, `DB_PASSWORD`) et MS7 de Docker.
+`mvn test` dans le dossier d'un service (`Backend/<service>`). MS3 et MS4 ont besoin d'un MySQL (`DB_URL`, `DB_USER`, `DB_PASSWORD`). Pour MS7 : `npm install` puis `npm test` dans `Backend/ms7-forum-node`, avec MongoDB démarré.
+GitHub Actions (`.github/workflows/ci.yml`) lance les tests de chaque service et construit le site à chaque envoi.
 Scénarios complets : [TESTING.md](Backend/TESTING.md).

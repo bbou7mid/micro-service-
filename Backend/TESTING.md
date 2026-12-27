@@ -78,7 +78,7 @@ Note : les comptes du seed MS1 (`student1@peerlearn.tn`…) sont insérés **san
 - Sans Docker, `AUTH_KEYCLOAK_ENABLED` vaut `false` : MS1 signe lui-même des jetons HS256.
 
 ## 6. MS7 forum-chat
-Endpoints, règles et chat : voir `ms7-forum-chat/README.md`. Une question créée doit apparaître dans MS6 (queue `analytics.post-created`).
+Endpoints, règles et chat : voir `ms7-forum-node/README.md`. Une question créée doit apparaître dans MS6 (queue `analytics.post-created`).
 
 ## 7. Arrêt
 `docker compose down` (ajouter `-v` pour effacer MySQL).
