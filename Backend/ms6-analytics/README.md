@@ -68,7 +68,7 @@ mvn clean verify
 
 | Verbe | Endpoint | Codes HTTP | Accès (`X-User-Role`) | Description |
 |---|---|---|---|---|
-| `GET` | `/api/analytics/students/{id}/progress` | `200`, `400`, `403`, `404` | `STUDENT`, `TEACHER`, `ADMIN` | Progression d'un étudiant (quiz, séances, forum, détail par cours, tendance sur les 3 derniers quiz) |
+| `GET` | `/api/analytics/students/{id}/progress` | `200`, `400`, `403`, `404` | `STUDENT` (la sienne), `TEACHER`, `ADMIN` | Progression d'un étudiant (quiz, séances, forum, détail par cours, tendance sur les 3 derniers quiz) |
 | `GET` | `/api/analytics/courses/{id}` | `200`, `400`, `403`, `404` | `STUDENT`, `TEACHER`, `ADMIN` | Statistiques d'un cours (séances, score moyen, taux de réussite, étudiants actifs, posts, tuteurs) |
 | `GET` | `/api/analytics/dashboard` | `200`, `403` | `TEACHER`, `ADMIN` | Tableau de bord global + persistance/mise à jour des `Indicator` |
 | `GET` | `/api/analytics/top-tutors?limit=5&courseId=` | `200`, `400` | Public | Classement des meilleurs tuteurs (avec filtre optionnel par cours) |
@@ -168,7 +168,7 @@ Ouvrir **[http://localhost:8086/swagger-ui.html](http://localhost:8086/swagger-u
    - Sans `X-User-Role` → `403 Forbidden`
    - Avec `X-User-Role: STUDENT` → `403 Forbidden`
    - Avec `X-User-Role: TEACHER` → `200 OK` avec totaux globaux, `sessionsPerCourse` et `top3Tutors`
-5. **Progression d'un étudiant** (`GET /api/analytics/students/{id}/progress`, `X-User-Role: STUDENT`) :
+5. **Progression d'un étudiant** (`GET /api/analytics/students/{id}/progress`, `X-User-Role: STUDENT`, `X-User-Id` : le même numéro que `{id}`) :
    - `id = 101` → `200 OK` avec statistiques, détail par cours et `trend`
    - `id = 9999` → `404 Not Found`
 6. **Statistiques d'un cours** (`GET /api/analytics/courses/{id}`, `X-User-Role: TEACHER`) :

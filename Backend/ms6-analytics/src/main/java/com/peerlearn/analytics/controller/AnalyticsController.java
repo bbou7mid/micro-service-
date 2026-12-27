@@ -40,7 +40,7 @@ public class AnalyticsController {
     @GetMapping("/students/{id}/progress")
     @Operation(
             summary = "Get student learning progress",
-            description = "Returns quiz statistics, tutoring sessions attended, forum posts, per-course breakdown, and recent quiz trend for a student. Requires any authenticated role (STUDENT, TEACHER, ADMIN).",
+            description = "Returns quiz statistics, tutoring sessions attended, forum posts, per-course breakdown, and recent quiz trend for a student. A STUDENT can only see their own progress; TEACHER and ADMIN can see everyone.",
             parameters = {
                     @Parameter(name = "X-User-Role", in = ParameterIn.HEADER, required = true,
                             description = "Caller role", example = "STUDENT",
@@ -61,7 +61,7 @@ public class AnalyticsController {
     public ResponseEntity<StudentProgressResponse> getStudentProgress(
             @Parameter(description = "Student ID", example = "101")
             @PathVariable @Min(1) Long id) {
-        RoleGuard.requireAuthenticated(currentUser);
+        RoleGuard.requireSelfOrStaff(currentUser, id);
         return ResponseEntity.ok(analyticsService.getStudentProgress(id));
     }
 

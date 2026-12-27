@@ -27,6 +27,14 @@ public class RoleGuard {
         throw new AccessDeniedException("Role '" + role + "' is not authorized. Required: " + Arrays.toString(allowedRoles));
     }
 
+    /** Un etudiant ne voit que sa propre progression ; enseignant et administrateur voient tout. */
+    public static void requireSelfOrStaff(CurrentUserProvider user, Long studentId) {
+        requireAuthenticated(user);
+        if ("STUDENT".equals(user.getRole()) && !studentId.equals(user.getUserId())) {
+            throw new AccessDeniedException("A student can only see their own progress.");
+        }
+    }
+
     public static void requireAuthenticated(CurrentUserProvider user) {
         String role = user.getRole();
         if (role == null || role.isBlank()) {

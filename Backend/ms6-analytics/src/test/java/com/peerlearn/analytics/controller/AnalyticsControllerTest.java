@@ -39,7 +39,7 @@ class AnalyticsControllerTest {
         when(analyticsService.getStudentProgress(101L)).thenReturn(resp);
 
         mockMvc.perform(get("/api/analytics/students/101/progress")
-                        .header("X-User-Role", "STUDENT"))
+                        .header("X-User-Role", "STUDENT").header("X-User-Id", "101"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.studentId").value(101L))
                 .andExpect(jsonPath("$.averageScore").value(80.0));
@@ -51,9 +51,19 @@ class AnalyticsControllerTest {
                 .thenThrow(new ResourceNotFoundException("No analytics data found for student id=999"));
 
         mockMvc.perform(get("/api/analytics/students/999/progress")
-                        .header("X-User-Role", "STUDENT"))
+                        .header("X-User-Role", "STUDENT").header("X-User-Id", "999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void getStudentProgress_ofAnotherStudent_isForbidden_exceptForTeacher() throws Exception {
+        mockMvc.perform(get("/api/analytics/students/101/progress")
+                        .header("X-User-Role", "STUDENT").header("X-User-Id", "102"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/analytics/students/101/progress")
+                        .header("X-User-Role", "TEACHER").header("X-User-Id", "2"))
+                .andExpect(status().isOk());
     }
 
     @Test
