@@ -79,7 +79,7 @@ public class DevSeedService implements CommandLineRunner {
 
     private void seedSqlQuiz() {
         Quiz quiz = Quiz.builder()
-            .courseId(1L)
+            .courseId(3L)
             .title("Bases de données SQL")
             .difficulty(Difficulty.EASY)
             .durationMin(10)
