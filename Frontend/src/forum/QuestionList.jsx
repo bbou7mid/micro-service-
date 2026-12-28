@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { MessageCircle, Plus } from 'lucide-react'
 import forumService, { errorMessage } from '../services/forumService'
-import { author, date } from './format'
+import Avatar from '../common/Avatar'
+import Pager from '../common/Pager'
+import { Empty, Loading } from '../common/Status'
+import useNames from '../common/useNames'
+import { date } from './format'
 
 export default function QuestionList({ account, courses, onOpen, onAsk }) {
     const [courseId, setCourseId] = useState('')
@@ -23,6 +27,7 @@ export default function QuestionList({ account, courses, onOpen, onAsk }) {
         return () => { active = false }
     }, [courseId, page])
 
+    const nameOf = useNames(result?.content.map((q) => q.authorId) ?? [], account)
     const courseTitle = (id) => courses.find((c) => c.id === id)?.title ?? `Cours n° ${id}`
 
     return (
@@ -45,24 +50,25 @@ export default function QuestionList({ account, courses, onOpen, onAsk }) {
             </div>
 
             {message && <p className="quiz-message" role="alert">{message}</p>}
-            {!result && <p className="quiz-muted">Chargement...</p>}
+            {!result && <Loading />}
             {result?.content.length === 0 && !message && (
-                <p className="quiz-muted">Aucune question pour le moment.</p>
+                <Empty>Aucune question pour le moment.</Empty>
             )}
 
             <ul className="quiz-list">
                 {result?.content.map((q) => (
                     <li key={q.id}>
-                        <button type="button" className="quiz-row forum-open" onClick={() => onOpen(q.id)}>
+                        <button type="button" className="quiz-row row-link" onClick={() => onOpen(q.id)}>
+                            <Avatar name={nameOf(q.authorId)} />
                             <span className="quiz-row-text">
                                 <strong>{q.title}</strong>
                                 <span className="quiz-meta">
                                     <span>{courseTitle(q.courseId)}</span>
-                                    <span>{author(q.authorId, account)}</span>
+                                    <span>{nameOf(q.authorId)}</span>
                                     <span>{date(q.createdAt)}</span>
                                 </span>
                             </span>
-                            <span className="forum-count">
+                            <span className={`answer-count ${q.answerCount ? '' : 'none'}`}>
                                 <MessageCircle size={16} /> {q.answerCount} réponse{q.answerCount > 1 && 's'}
                             </span>
                         </button>
@@ -70,17 +76,7 @@ export default function QuestionList({ account, courses, onOpen, onAsk }) {
                 ))}
             </ul>
 
-            {result?.totalPages > 1 && (
-                <div className="quiz-form-end">
-                    <span className="quiz-muted">Page {page + 1} sur {result.totalPages}</span>
-                    <button type="button" className="quiz-button light" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                        Précédent
-                    </button>
-                    <button type="button" className="quiz-button light" disabled={page + 1 >= result.totalPages} onClick={() => setPage(page + 1)}>
-                        Suivant
-                    </button>
-                </div>
-            )}
+            <Pager page={page} totalPages={result?.totalPages} onPage={setPage} />
         </section>
     )
 }

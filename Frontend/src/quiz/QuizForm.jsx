@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import quizService, { errorMessage } from '../services/quizService'
+import { Loading } from '../common/Status'
 import { DIFFICULTIES } from './difficulties'
 
 const emptyQuestion = () => ({ text: '', options: ['', ''], correct: null })
 
-export default function QuizForm({ quizId, onDone }) {
+export default function QuizForm({ quizId, onCancel, onSaved }) {
     const [quiz, setQuiz] = useState(quizId ? null : {
         courseId: '', title: '', difficulty: 'EASY', durationMin: 10,
         questions: [emptyQuestion()],
@@ -67,7 +68,7 @@ export default function QuizForm({ quizId, onDone }) {
         setMessage('')
         try {
             await (quizId ? quizService.update(quizId, body) : quizService.create(body))
-            onDone()
+            onSaved()
         } catch (error) {
             setMessage(errorMessage(error))
             setSaving(false)
@@ -77,13 +78,13 @@ export default function QuizForm({ quizId, onDone }) {
     if (!quiz) {
         return message
             ? <p className="quiz-message" role="alert">{message}</p>
-            : <p className="quiz-muted">Chargement...</p>
+            : <Loading />
     }
 
     const knownCourse = courses.some((course) => course.id === Number(quiz.courseId))
 
     return (
-        <form onSubmit={save}>
+        <form className="narrow" onSubmit={save}>
             <div className="quiz-title-row">
                 <h1>{quizId ? 'Modifier le quiz' : 'Nouveau quiz'}</h1>
             </div>
@@ -204,7 +205,7 @@ export default function QuizForm({ quizId, onDone }) {
             {message && <p className="quiz-message" role="alert">{message}</p>}
 
             <div className="quiz-form-end">
-                <button type="button" className="quiz-button light" onClick={onDone}>Annuler</button>
+                <button type="button" className="quiz-button light" onClick={onCancel}>Annuler</button>
                 <button type="submit" className="quiz-button" disabled={saving}>
                     {saving ? 'Enregistrement...' : 'Enregistrer le quiz'}
                 </button>

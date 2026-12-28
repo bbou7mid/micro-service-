@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
+import toast from '../common/toast'
+import { go } from '../common/router'
 import Space from '../common/Space'
 import forumService, { errorMessage } from '../services/forumService'
 import QuestionList from './QuestionList'
 import QuestionForm from './QuestionForm'
 import QuestionPage from './QuestionPage'
 import CourseChat from './CourseChat'
-import './forum.css'
 
-export default function ForumSpace({ account, onBack, onLogout }) {
-    const [view, setView] = useState({ name: 'list' })
+export default function ForumSpace({ account, target }) {
+    const [view, setView] = useState('list')
     const [courses, setCourses] = useState([])
     const [message, setMessage] = useState('')
-    const showList = () => setView({ name: 'list' })
+    const showList = () => go('forum')
+    const open = (id) => go('forum', id)
 
     useEffect(() => {
         let active = true
@@ -21,35 +23,24 @@ export default function ForumSpace({ account, onBack, onLogout }) {
         return () => { active = false }
     }, [])
 
-    return (
-        <Space
-            tabs={{ list: 'Forum', chat: 'Chat' }}
-            tab={view.name === 'chat' ? 'chat' : 'list'}
-            onTab={(name) => setView({ name })}
-            onBack={onBack}
-            onLogout={onLogout}
-        >
-            {message && <p className="quiz-message" role="alert">{message}</p>}
+    const error = message && <p className="quiz-message" role="alert">{message}</p>
 
-            {view.name === 'list' && (
-                <QuestionList
-                    account={account}
-                    courses={courses}
-                    onOpen={(id) => setView({ name: 'question', id })}
-                    onAsk={() => setView({ name: 'ask' })}
-                />
-            )}
-            {view.name === 'ask' && (
-                <QuestionForm
-                    courses={courses}
-                    onCancel={showList}
-                    onCreated={(id) => setView({ name: 'question', id })}
-                />
-            )}
-            {view.name === 'question' && (
-                <QuestionPage id={view.id} account={account} courses={courses} onBack={showList} />
-            )}
-            {view.name === 'chat' && <CourseChat account={account} courses={courses} />}
+    if (target === 'ask') {
+        return (
+            <>
+                {error}
+                <QuestionForm courses={courses} onCancel={showList} onCreated={(id) => { toast('Question publiée'); open(id) }} />
+            </>
+        )
+    }
+    if (target) return <QuestionPage id={target} account={account} courses={courses} onBack={showList} />
+
+    return (
+        <Space tabs={{ list: 'Forum', chat: 'Chat en direct' }} tab={view} onTab={setView}>
+            {error}
+            {view === 'list'
+                ? <QuestionList account={account} courses={courses} onOpen={open} onAsk={() => open('ask')} />
+                : <CourseChat account={account} courses={courses} />}
         </Space>
     )
 }

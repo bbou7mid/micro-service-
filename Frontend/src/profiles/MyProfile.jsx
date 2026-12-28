@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Star } from 'lucide-react'
 import api, { errorText, getOrNull } from '../services/api'
 import useLoad from '../common/useLoad'
+import toast from '../common/toast'
 import Status from '../common/Status'
 import { DAYS, courseName, rating } from '../common/format'
 
@@ -34,7 +36,7 @@ export default function MyProfile({ account, courses }) {
             )}
             {profile && (
                 <>
-                    <p className="quiz-meta"><span>Ma note de tuteur : {rating(profile.rating, profile.ratingCount)}</span></p>
+                    <p className="badge"><Star size={16} /> Ma note de tuteur : {rating(profile.rating, profile.ratingCount)}</p>
                     <Subjects profile={profile} courses={courses} run={run} />
                     <Availabilities profile={profile} run={run} />
                 </>
@@ -46,30 +48,27 @@ export default function MyProfile({ account, courses }) {
 function IdentityForm({ account, profile, run }) {
     const [fullName, setFullName] = useState(profile?.fullName ?? account.fullName ?? '')
     const [level, setLevel] = useState(profile?.level ?? '')
-    const [saved, setSaved] = useState(false)
 
     const submit = async (event) => {
         event.preventDefault()
         const body = { fullName, level }
-        setSaved(await run(() => (profile
-            ? api.put(`/profiles/${profile.id}`, body)
-            : api.post('/profiles', body))))
+        const saved = await run(() => (profile ? api.put(`/profiles/${profile.id}`, body) : api.post('/profiles', body)))
+        if (saved) toast('Profil enregistré')
     }
 
     return (
-        <form onSubmit={submit}>
+        <form className="panel" onSubmit={submit}>
             <div className="quiz-fields">
                 <label>
                     Nom complet
-                    <input required maxLength={255} value={fullName} onChange={(e) => { setFullName(e.target.value); setSaved(false) }} />
+                    <input required maxLength={255} value={fullName} onChange={(e) => setFullName(e.target.value)} />
                 </label>
                 <label>
                     Niveau
-                    <input maxLength={255} placeholder="4e année" value={level} onChange={(e) => { setLevel(e.target.value); setSaved(false) }} />
+                    <input maxLength={255} placeholder="4e année" value={level} onChange={(e) => setLevel(e.target.value)} />
                 </label>
             </div>
             <div className="quiz-form-end">
-                {saved && <span className="quiz-score ok" role="status">Profil enregistré</span>}
                 <button type="submit" className="quiz-button" disabled={!fullName.trim()}>
                     {profile ? 'Enregistrer' : 'Créer mon profil'}
                 </button>
@@ -87,6 +86,7 @@ function Subjects({ profile, courses, run }) {
         event.preventDefault()
         if (await run(() => api.post(`/profiles/${profile.id}/subjects`, { courseId: Number(courseId), type }))) {
             setCourseId('')
+            toast('Matière ajoutée')
         }
     }
 
@@ -100,13 +100,13 @@ function Subjects({ profile, courses, run }) {
                             <h2>{label}</h2>
                             <p className="quiz-meta">
                                 {of(key).length === 0 && <span>Aucune matière</span>}
-                                {of(key).map((s) => <span key={s.id}>{courseName(courses, s.courseId)}</span>)}
+                                {of(key).map((s) => <span key={s.id} className="badge">{courseName(courses, s.courseId)}</span>)}
                             </p>
                         </div>
                     </li>
                 ))}
             </ul>
-            <form onSubmit={submit}>
+            <form className="panel" onSubmit={submit}>
                 <div className="quiz-fields">
                     <label>
                         Cours
@@ -134,6 +134,10 @@ function Subjects({ profile, courses, run }) {
 function Availabilities({ profile, run }) {
     const [slot, setSlot] = useState({ dayOfWeek: 'MONDAY', startTime: '14:00', endTime: '16:00' })
     const change = (event) => setSlot({ ...slot, [event.target.name]: event.target.value })
+    const submit = async (event) => {
+        event.preventDefault()
+        if (await run(() => api.post(`/profiles/${profile.id}/availabilities`, slot))) toast('Disponibilité ajoutée')
+    }
     const valid = slot.startTime && slot.endTime > slot.startTime
 
     return (
@@ -147,7 +151,7 @@ function Availabilities({ profile, run }) {
                     </li>
                 ))}
             </ul>
-            <form onSubmit={(event) => { event.preventDefault(); run(() => api.post(`/profiles/${profile.id}/availabilities`, slot)) }}>
+            <form className="panel" onSubmit={submit}>
                 <div className="quiz-fields">
                     <label>
                         Jour

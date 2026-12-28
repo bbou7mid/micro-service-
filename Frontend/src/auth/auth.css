@@ -498,16 +498,6 @@ button:disabled {
     }
 }
 
-/* Liens de l'accueil vers les pages */
-.home-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
-.home-links button {
-    display: flex; align-items: center; gap: 10px; min-height: 53px; padding: 12px 14px;
-    background: white; border: 1px solid #d5d2e2; border-radius: 12px; color: #302d45;
-    font-size: 14px; font-weight: 700; text-align: left; cursor: pointer;
-}
-.home-links button:hover { border-color: #7c3aed; background: #f5f0ff; }
-.home-links svg { flex: none; color: #6d28d9; }
-
 .keycloak-button {
     display: flex;
     align-items: center;
@@ -529,3 +519,39 @@ button:disabled {
     border-color: #8b5cf6;
     background: #f3f2f8;
 }
+
+/* Boutons vivants, comme dans le reste du site */
+.submit-button, .keycloak-button { transition: transform .18s, box-shadow .18s, background .18s; }
+.submit-button:hover:not(:disabled), .keycloak-button:hover:not(:disabled) { transform: translateY(-2px); }
+.submit-button:active:not(:disabled), .keycloak-button:active:not(:disabled) { transform: scale(.98); }
+.auth-tabs button { transition: background .2s, color .2s; }
+.floating-card { animation: drift 6s ease-in-out infinite; }
+@keyframes drift { 50% { translate: 6px -3px; } }
+.card-two { animation-delay: -2s; }
+.card-three { animation-delay: -4s; }
+
+/* Mot de passe oublié */
+.form-message.above { margin: 0 0 16px; }
+.auth-icon {
+    display: inline-flex;
+    padding: 14px;
+    margin-bottom: 18px;
+    border-radius: 16px;
+    background: #f5f0ff;
+    color: #6d28d9;
+}
+.subtitle strong { color: #302d45; overflow-wrap: anywhere; }
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 22px;
+    border: none;
+    background: none;
+    color: #6d28d9;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.back-link:hover { text-decoration: underline; }

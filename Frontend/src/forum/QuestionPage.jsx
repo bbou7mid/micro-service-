@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, ThumbsUp, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Send, ThumbsUp } from 'lucide-react'
 import forumService, { errorMessage } from '../services/forumService'
-import { author, date } from './format'
+import Avatar from '../common/Avatar'
+import ConfirmButton from '../common/ConfirmButton'
+import { Loading } from '../common/Status'
+import toast from '../common/toast'
+import useNames from '../common/useNames'
+import { date } from './format'
 
 export default function QuestionPage({ id, account, courses, onBack }) {
     const [data, setData] = useState(null)
     const [reply, setReply] = useState('')
-    const [confirm, setConfirm] = useState(false)
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState('')
 
@@ -35,75 +39,68 @@ export default function QuestionPage({ id, account, courses, onBack }) {
 
     const sendReply = async (event) => {
         event.preventDefault()
-        if (await run(() => forumService.answer(id, reply))) setReply('')
+        if (await run(() => forumService.answer(id, reply))) {
+            setReply('')
+            toast('Réponse publiée')
+        }
     }
 
     const remove = async () => {
         setBusy(true)
         try {
             await forumService.remove(id)
+            toast('Question supprimée')
             onBack()
         } catch (error) {
             setMessage(errorMessage(error))
-            setConfirm(false)
             setBusy(false)
         }
     }
 
     const question = data?.question
+    const nameOf = useNames(data ? [question.authorId, ...data.answers.map((a) => a.authorId)] : [], account)
     const isAuthor = question?.authorId === account.id
     const canModerate = account.role === 'TEACHER' || account.role === 'ADMIN'
 
     return (
         <section>
-            <button type="button" className="forum-back" onClick={onBack}>
+            <button type="button" className="space-back" onClick={onBack}>
                 <ArrowLeft size={16} /> Toutes les questions
             </button>
 
             {message && <p className="quiz-message" role="alert">{message}</p>}
-            {!data && !message && <p className="quiz-muted">Chargement...</p>}
+            {!data && !message && <Loading />}
 
             {question && (
                 <>
-                    <div className="quiz-title-row">
-                        <h1>{question.title}</h1>
-                        {canModerate && !confirm && (
-                            <button type="button" className="quiz-button light danger" onClick={() => setConfirm(true)}>
-                                <Trash2 size={16} /> Supprimer
-                            </button>
-                        )}
-                        {confirm && (
-                            <div className="quiz-actions">
-                                <span>Supprimer la question et ses réponses ?</span>
-                                <button type="button" className="quiz-button danger-full" disabled={busy} onClick={remove}>
-                                    Oui, supprimer
-                                </button>
-                                <button type="button" className="quiz-button light" onClick={() => setConfirm(false)}>
-                                    Annuler
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                    <p className="quiz-meta">
-                        <span>{courses.find((c) => c.id === question.courseId)?.title ?? `Cours n° ${question.courseId}`}</span>
-                        <span>{author(question.authorId, account)}</span>
-                        <span>{date(question.createdAt)}</span>
-                    </p>
-                    <p className="forum-text">{question.content}</p>
+                    <article className="panel rise">
+                        <div className="quiz-title-row">
+                            <h1>{question.title}</h1>
+                            {canModerate && (
+                                <ConfirmButton question="Supprimer cette question ?" detail="Ses réponses seront aussi supprimées." disabled={busy} onConfirm={remove} />
+                            )}
+                        </div>
+                        <p className="quiz-meta">
+                            <span className="by"><Avatar name={nameOf(question.authorId)} size={24} /> {nameOf(question.authorId)}</span>
+                            <span>{courses.find((c) => c.id === question.courseId)?.title ?? `Cours n° ${question.courseId}`}</span>
+                            <span>{date(question.createdAt)}</span>
+                        </p>
+                        <p className="space-text">{question.content}</p>
+                    </article>
 
-                    <h2 className="forum-subtitle">
+                    <h2 className="space-title">
                         {data.answers.length} réponse{data.answers.length > 1 && 's'}
                     </h2>
                     <ul className="quiz-list">
                         {data.answers.map((a) => (
-                            <li key={a.id} className="quiz-row">
+                            <li key={a.id} className={`quiz-row ${a.accepted ? 'accepted' : ''}`}>
                                 <div className="quiz-row-text">
                                     {a.accepted && (
                                         <span className="forum-accepted"><Check size={16} /> Réponse acceptée</span>
                                     )}
-                                    <p className="forum-text">{a.content}</p>
+                                    <p className="space-text">{a.content}</p>
                                     <p className="quiz-meta">
-                                        <span>{author(a.authorId, account)}</span>
+                                        <span className="by"><Avatar name={nameOf(a.authorId)} size={24} /> {nameOf(a.authorId)}</span>
                                         <span>{date(a.createdAt)}</span>
                                     </p>
                                 </div>
@@ -128,12 +125,12 @@ export default function QuestionPage({ id, account, courses, onBack }) {
                         ))}
                     </ul>
 
-                    <form className="forum-reply" onSubmit={sendReply}>
+                    <form className="forum-reply panel" onSubmit={sendReply}>
                         <label>
                             Votre réponse
                             <textarea required maxLength={5000} rows={4} value={reply} onChange={(e) => setReply(e.target.value)} />
                         </label>
-                        <button type="submit" className="quiz-button" disabled={busy || !reply.trim()}>Répondre</button>
+                        <button type="submit" className="quiz-button" disabled={busy || !reply.trim()}><Send size={16} /> Répondre</button>
                     </form>
                 </>
             )}

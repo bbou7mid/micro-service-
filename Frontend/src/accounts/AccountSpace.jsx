@@ -2,11 +2,13 @@ import { useState } from 'react'
 import api, { errorText } from '../services/api'
 import Space from '../common/Space'
 import useLoad from '../common/useLoad'
+import toast from '../common/toast'
+import Avatar from '../common/Avatar'
 import Status from '../common/Status'
 import Pager from '../common/Pager'
 import { ROLES } from '../common/format'
 
-export default function AccountSpace({ account, onBack, onLogout }) {
+export default function AccountSpace({ account }) {
     const [filter, setFilter] = useState({ role: '', page: 0 })
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState('')
@@ -19,6 +21,7 @@ export default function AccountSpace({ account, onBack, onLogout }) {
         setMessage('')
         try {
             await action()
+            toast('Compte mis à jour')
             reload()
         } catch (e) {
             setMessage(errorText(e))
@@ -28,7 +31,7 @@ export default function AccountSpace({ account, onBack, onLogout }) {
     }
 
     return (
-        <Space onBack={onBack} onLogout={onLogout}>
+        <Space>
             <div className="quiz-title-row">
                 <h1>Comptes</h1>
                 <select aria-label="Filtrer par rôle" value={filter.role} onChange={(e) => setFilter({ role: e.target.value, page: 0 })}>
@@ -46,11 +49,12 @@ export default function AccountSpace({ account, onBack, onLogout }) {
                     const self = a.id === account.id
                     return (
                         <li key={a.id} className="quiz-row">
+                            <Avatar name={a.fullName || a.email} size={44} />
                             <div className="quiz-row-text">
                                 <h2>{a.fullName || a.email}{self && ' (vous)'}</h2>
                                 <p className="quiz-meta">
                                     <span>{a.email}</span>
-                                    <span className={a.enabled ? 'ok' : 'ko'}>{a.enabled ? 'Actif' : 'Désactivé'}</span>
+                                    <span className={`badge ${a.enabled ? 'done' : 'cancelled'}`}>{a.enabled ? 'Actif' : 'Désactivé'}</span>
                                 </p>
                             </div>
                             <div className="quiz-actions">

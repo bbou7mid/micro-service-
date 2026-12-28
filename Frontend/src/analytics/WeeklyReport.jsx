@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { CalendarClock, MessagesSquare, Target, TrendingUp } from 'lucide-react'
 import api from '../services/api'
 import useLoad from '../common/useLoad'
 import Status from '../common/Status'
-import { DAYS, number } from '../common/format'
+import { DAYS } from '../common/format'
 import { Bars, Figures } from './Figures'
 
 const shift = (day, days) => {
@@ -35,10 +36,10 @@ export default function WeeklyReport() {
                 <>
                     <p className="quiz-muted" style={{ marginBottom: 16 }}>Du {show(data.weekStart)} au {show(data.weekEnd)}</p>
                     <Figures items={[
-                        ['Séances terminées', data.sessionsCompleted],
-                        ['Quiz passés', data.quizSubmissions],
-                        ['Score moyen', data.quizSubmissions ? `${number(data.averageQuizScore)} %` : 'Aucun'],
-                        ['Questions au forum', data.forumPosts],
+                        ['Séances terminées', data.sessionsCompleted, CalendarClock],
+                        ['Quiz passés', data.quizSubmissions, Target],
+                        ['Score moyen', data.quizSubmissions ? data.averageQuizScore : 'Aucun', TrendingUp, ' %'],
+                        ['Questions au forum', data.forumPosts, MessagesSquare],
                     ]} />
                     <Bars title="Séances par jour" rows={Object.keys(DAYS).map((d) => [DAYS[d], data.sessionsByDay[d] ?? 0])} />
                 </>

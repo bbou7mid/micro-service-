@@ -1,27 +1,24 @@
 import { useState } from 'react'
-import { Eye, FileText, Plus } from 'lucide-react'
-import api from '../services/api'
+import { Plus } from 'lucide-react'
+import { allCourses } from '../services/api'
+import Chips from '../common/Chips'
+import SearchBox from '../common/SearchBox'
+import Status, { Empty } from '../common/Status'
+import normalize from '../common/normalize'
 import useLoad from '../common/useLoad'
-import Status from '../common/Status'
-import Pager from '../common/Pager'
-import { plural } from '../common/format'
+import { link } from '../common/router'
+import CourseCard from './CourseCard'
 
-export default function CourseList({ modules, canManage, onOpen, onCreate }) {
+export default function CourseList({ canManage }) {
     const [text, setText] = useState('')
-    const [search, setSearch] = useState({ keyword: '', page: 0 })
+    const [module, setModule] = useState('')
     const [popular, setPopular] = useState(false)
-    const { data, error } = useLoad(async () => {
-        if (popular) {
-            return { content: (await api.get('/courses/popular', { params: { limit: 10 } })).data }
-        }
-        return (await api.get('/courses', { params: search })).data
-    }, JSON.stringify([popular, search]))
+    const { data, error } = useLoad(allCourses)
 
-    const submit = (event) => {
-        event.preventDefault()
-        setPopular(false)
-        setSearch({ keyword: text.trim(), page: 0 })
-    }
+    const modules = [...new Set(data?.map((c) => c.moduleName))].filter(Boolean).sort()
+    const shown = data
+        ?.filter((c) => (!module || c.moduleName === module) && normalize(`${c.title} ${c.description}`).includes(normalize(text)))
+        .sort((a, b) => (popular ? b.viewsCount - a.viewsCount : a.title.localeCompare(b.title, 'fr')))
 
     return (
         <section>
@@ -29,50 +26,32 @@ export default function CourseList({ modules, canManage, onOpen, onCreate }) {
                 <h1>Cours</h1>
                 <select
                     aria-label="Ordre des cours"
-                    value={popular ? 'popular' : 'all'}
+                    value={popular ? 'popular' : 'title'}
                     onChange={(e) => setPopular(e.target.value === 'popular')}
                 >
-                    <option value="all">Tous les cours</option>
+                    <option value="title">Ordre alphabétique</option>
                     <option value="popular">Les plus consultés</option>
                 </select>
-                {canManage && (
-                    <button type="button" className="quiz-button" onClick={onCreate}>
-                        <Plus size={18} /> Nouveau cours
-                    </button>
+                {canManage && <a className="quiz-button" href={link('courses', 'new')}><Plus size={18} /> Nouveau cours</a>}
+            </div>
+
+            <div className="toolbar">
+                <SearchBox label="Rechercher un cours" value={text} onChange={setText} />
+                {modules.length > 1 && (
+                    <Chips
+                        label="Filtrer par module"
+                        options={{ '': 'Tous', ...Object.fromEntries(modules.map((m) => [m, m])) }}
+                        value={module}
+                        onChange={setModule}
+                    />
                 )}
             </div>
 
-            <form className="space-search" role="search" onSubmit={submit}>
-                <input
-                    type="search"
-                    aria-label="Rechercher un cours"
-                    placeholder="Rechercher un cours"
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                />
-                <button type="submit" className="quiz-button light">Rechercher</button>
-            </form>
-
-            <Status error={error} data={data?.content} empty="Aucun cours trouvé." />
-            <ul className="quiz-list">
-                {data?.content.map((course) => (
-                    <li key={course.id} className="quiz-row">
-                        <div className="quiz-row-text">
-                            <button type="button" className="space-open" onClick={() => onOpen(course.id)}>
-                                {course.title}
-                            </button>
-                            <p className="quiz-meta">
-                                <span>{modules?.find((m) => m.id === course.moduleId)?.name}</span>
-                                <span><FileText size={14} /> {plural(course.resources.length, 'ressource')}</span>
-                                <span><Eye size={14} /> {plural(course.viewsCount, 'vue')}</span>
-                            </p>
-                        </div>
-                    </li>
-                ))}
+            <Status error={error} data={data} cards />
+            {shown?.length === 0 && <Empty>Aucun cours trouvé.</Empty>}
+            <ul className="card-grid">
+                {shown?.map((course, i) => <CourseCard key={course.id} course={course} index={i} />)}
             </ul>
-            {!popular && (
-                <Pager page={search.page} totalPages={data?.totalPages} onPage={(page) => setSearch({ ...search, page })} />
-            )}
         </section>
     )
 }

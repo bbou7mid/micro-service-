@@ -5,7 +5,7 @@ import useLoad from '../common/useLoad'
 import MyProfile from './MyProfile'
 import TutorSearch from './TutorSearch'
 
-export default function ProfileSpace({ account, onBack, onLogout }) {
+export default function ProfileSpace({ account }) {
     const [tab, setTab] = useState('mine')
     const courses = useLoad(allCourses)
 
@@ -14,8 +14,6 @@ export default function ProfileSpace({ account, onBack, onLogout }) {
             tabs={{ mine: 'Mon profil', tutors: 'Trouver un tuteur' }}
             tab={tab}
             onTab={setTab}
-            onBack={onBack}
-            onLogout={onLogout}
         >
             {tab === 'mine'
                 ? <MyProfile account={account} courses={courses.data ?? []} />

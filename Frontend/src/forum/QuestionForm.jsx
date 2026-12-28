@@ -22,7 +22,7 @@ export default function QuestionForm({ courses, onCancel, onCreated }) {
     }
 
     return (
-        <form onSubmit={submit}>
+        <form className="narrow" onSubmit={submit}>
             <div className="quiz-title-row"><h1>Poser une question</h1></div>
             {message && <p className="quiz-message" role="alert">{message}</p>}
 

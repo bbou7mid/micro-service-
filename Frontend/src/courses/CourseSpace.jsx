@@ -1,60 +1,65 @@
 import { useState } from 'react'
-import api, { errorText } from '../services/api'
+import api from '../services/api'
 import Space from '../common/Space'
+import Status from '../common/Status'
 import useLoad from '../common/useLoad'
+import toast from '../common/toast'
+import { go } from '../common/router'
 import CourseList from './CourseList'
 import CourseForm from './CourseForm'
 import CoursePage from './CoursePage'
 import ModuleList from './ModuleList'
 
-export default function CourseSpace({ account, onBack, onLogout }) {
-    const [view, setView] = useState({ name: 'courses' })
-    const [message, setMessage] = useState('')
+export default function CourseSpace({ account, target }) {
+    const [tab, setTab] = useState('courses')
     const modules = useLoad(async () => (await api.get('/modules')).data)
     const canManage = account.role !== 'STUDENT'
 
-    // MS3 compte une vue à chaque lecture : on lit le cours au clic, une seule fois.
-    const open = async (id) => {
-        setMessage('')
-        try {
-            setView({ name: 'course', course: (await api.get(`/courses/${id}`)).data })
-        } catch (error) {
-            setMessage(errorText(error))
-        }
+    if (target === 'new' && canManage) {
+        return modules.data ? (
+            <CourseForm
+                modules={modules.data}
+                onCancel={() => go('courses')}
+                onSaved={(course) => { toast('Cours créé'); go('courses', course.id) }}
+            />
+        ) : <Status error={modules.error} data={modules.data} />
     }
-    const go = (name) => { setMessage(''); setView({ name }) }
+    if (target) return <OpenCourse id={target} modules={modules.data} account={account} />
 
     return (
-        <Space
-            tabs={canManage ? { courses: 'Cours', modules: 'Modules' } : null}
-            tab={view.name === 'modules' ? 'modules' : 'courses'}
-            onTab={go}
-            onBack={onBack}
-            onLogout={onLogout}
-        >
-            {message && <p className="quiz-message" role="alert">{message}</p>}
-            {view.name === 'courses' && (
-                <CourseList modules={modules.data} canManage={canManage} onOpen={open} onCreate={() => go('form')} />
-            )}
-            {view.name === 'form' && (
-                <CourseForm
-                    course={view.course}
-                    modules={modules.data ?? []}
-                    onCancel={() => (view.course ? setView({ name: 'course', course: view.course }) : go('courses'))}
-                    onSaved={(course) => setView({ name: 'course', course })}
-                    onModules={() => go('modules')}
-                />
-            )}
-            {view.name === 'course' && (
-                <CoursePage
-                    course={view.course}
-                    modules={modules.data}
-                    account={account}
-                    onBack={() => go('courses')}
-                    onEdit={() => setView({ name: 'form', course: view.course })}
-                />
-            )}
-            {view.name === 'modules' && <ModuleList modules={modules} account={account} />}
+        <Space tabs={canManage ? { courses: 'Cours', modules: 'Modules' } : null} tab={tab} onTab={setTab}>
+            {tab === 'courses'
+                ? <CourseList canManage={canManage} />
+                : <ModuleList modules={modules} account={account} />}
         </Space>
+    )
+}
+
+// MS3 compte une vue à chaque lecture : après une modification, on garde la réponse reçue.
+function OpenCourse({ id, modules, account }) {
+    const { data, error } = useLoad(async () => (await api.get(`/courses/${id}`)).data)
+    const [saved, setSaved] = useState(null)
+    const [editing, setEditing] = useState(false)
+    const course = saved ?? data
+
+    if (!course) return <Status error={error} data={data} />
+    if (editing) {
+        return (
+            <CourseForm
+                course={course}
+                modules={modules ?? []}
+                onCancel={() => setEditing(false)}
+                onSaved={(changed) => { toast('Cours modifié'); setSaved(changed); setEditing(false) }}
+            />
+        )
+    }
+    return (
+        <CoursePage
+            course={course}
+            module={modules?.find((m) => m.id === course.moduleId)}
+            account={account}
+            onBack={() => go('courses')}
+            onEdit={() => setEditing(true)}
+        />
     )
 }

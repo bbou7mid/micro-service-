@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Star } from 'lucide-react'
+import Avatar from '../common/Avatar'
 import api, { getOrNull } from '../services/api'
 import useLoad from '../common/useLoad'
 import Status from '../common/Status'
@@ -27,12 +29,13 @@ export default function TopTutors({ courses }) {
             <ol className="quiz-list">
                 {data?.map((t) => (
                     <li key={t.tutorId} className="quiz-row">
-                        <strong>{t.rank}</strong>
+                        <strong className={`rank rank-${t.rank}`}>{t.rank}</strong>
+                        <Avatar name={t.name} size={44} />
                         <div className="quiz-row-text">
                             <h2>{t.name}</h2>
                             <p className="quiz-meta"><span>{plural(t.sessionsCompleted, 'séance')}</span></p>
                         </div>
-                        <span className="quiz-score">{rating(t.averageRating, t.ratingCount)}</span>
+                        <span className="stars-given"><Star size={16} /> {rating(t.averageRating, t.ratingCount)}</span>
                     </li>
                 ))}
             </ol>

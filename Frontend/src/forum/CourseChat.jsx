@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Send } from 'lucide-react'
 import forumService, { errorMessage } from '../services/forumService'
-import { author, date } from './format'
+import Avatar from '../common/Avatar'
+import useNames from '../common/useNames'
+import { date } from './format'
 
 export default function CourseChat({ account, courses }) {
     const [selected, setSelected] = useState('')
@@ -59,6 +61,8 @@ function Room({ courseId, account }) {
         list.current?.scrollTo(0, list.current.scrollHeight)
     }, [messages])
 
+    const nameOf = useNames(messages.map((m) => m.senderId), account)
+
     const send = (event) => {
         event.preventDefault()
         chat.current.send(text.trim())
@@ -68,13 +72,16 @@ function Room({ courseId, account }) {
     return (
         <>
             {error && <p className="quiz-message" role="alert">{error}</p>}
-            <p className="quiz-muted" role="status">{connected ? 'Connecté' : 'Connexion au chat...'}</p>
+            <p className={`chat-state ${connected ? 'on' : ''}`} role="status">{connected ? 'Connecté' : 'Connexion au chat...'}</p>
             <ul className="forum-chat" ref={list} aria-live="polite">
                 {messages.length === 0 && connected && <li className="quiz-muted">Aucun message. Écrivez le premier.</li>}
                 {messages.map((m) => (
                     <li key={m.id} className={m.senderId === account.id ? 'forum-bubble mine' : 'forum-bubble'}>
-                        <span>{author(m.senderId, account)} · {date(m.sentAt)}</span>
-                        <p>{m.content}</p>
+                        <Avatar name={nameOf(m.senderId)} size={32} />
+                        <div>
+                            <small>{m.senderId === account.id ? 'Vous' : nameOf(m.senderId)} · {date(m.sentAt)}</small>
+                            <p>{m.content}</p>
+                        </div>
                     </li>
                 ))}
             </ul>

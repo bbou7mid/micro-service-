@@ -62,7 +62,7 @@ export default function HelpRequest({ account, courses, onPlanned }) {
             {message && <p className="quiz-message" role="alert">{message}</p>}
 
             {!request && (
-                <form onSubmit={(event) => run(event, ask)}>
+                <form className="panel narrow" onSubmit={(event) => run(event, ask)}>
                     <div className="quiz-fields">
                         <label className="wide">
                             Cours
@@ -97,7 +97,7 @@ export default function HelpRequest({ account, courses, onPlanned }) {
                 </>
             )}
             {request && tutors.length > 0 && (
-                <form onSubmit={(event) => run(event, accept)}>
+                <form className="panel narrow" onSubmit={(event) => run(event, accept)}>
                     <div className="quiz-fields">
                         <label className="wide">
                             Tuteur (les mieux notés en premier)

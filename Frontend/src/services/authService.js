@@ -25,6 +25,15 @@ const authService = {
         return response.data
     },
 
+    // Répond toujours pareil, que l'adresse existe ou non.
+    async forgotPassword(email) {
+        await axios.post(`${API_URL}/password/forgot`, { email })
+    },
+
+    async resetPassword(token, password) {
+        await axios.post(`${API_URL}/password/reset`, { token, password })
+    },
+
     saveSession(data, rememberMe = false) {
         this.logout()
 

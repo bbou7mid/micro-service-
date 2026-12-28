@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import api, { errorText } from '../services/api'
 
-export default function CourseForm({ course, modules, onCancel, onSaved, onModules }) {
+export default function CourseForm({ course, modules, onCancel, onSaved }) {
     const [form, setForm] = useState({
         title: course?.title ?? '',
         description: course?.description ?? '',
@@ -30,16 +30,16 @@ export default function CourseForm({ course, modules, onCancel, onSaved, onModul
         return (
             <section>
                 <div className="quiz-title-row"><h1>Nouveau cours</h1></div>
-                <p className="quiz-muted">Un cours appartient à un module. Créez d&apos;abord un module.</p>
+                <p className="quiz-muted">Un cours appartient à un module. Créez d&apos;abord un module, dans l&apos;onglet Modules.</p>
                 <div className="quiz-form-end">
-                    <button type="button" className="quiz-button" onClick={onModules}>Créer un module</button>
+                    <button type="button" className="quiz-button" onClick={onCancel}>Retour aux cours</button>
                 </div>
             </section>
         )
     }
 
     return (
-        <form onSubmit={submit}>
+        <form className="narrow" onSubmit={submit}>
             <div className="quiz-title-row"><h1>{course ? 'Modifier le cours' : 'Nouveau cours'}</h1></div>
             {message && <p className="quiz-message" role="alert">{message}</p>}
             <div className="quiz-fields">

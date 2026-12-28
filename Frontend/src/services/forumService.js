@@ -1,21 +1,11 @@
-import axios from 'axios'
 import { Client } from '@stomp/stompjs'
+import api, { allCourses } from './api'
 import authService from './authService'
 
 // Tous les appels passent par la passerelle avec le jeton de connexion.
-const api = axios.create({ baseURL: '/api' })
-
-api.interceptors.request.use((config) => {
-    config.headers.Authorization = `Bearer ${authService.getToken()}`
-    return config
-})
-
 const forumService = {
 
-    async courses() {
-        const { data } = await api.get('/courses', { params: { size: 100 } })
-        return data.content
-    },
+    courses: allCourses,
 
     async list(courseId, page = 0) {
         const { data } = await api.get('/forum/questions', {

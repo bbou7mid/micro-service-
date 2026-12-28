@@ -9,9 +9,23 @@ api.interceptors.request.use((config) => {
     return config
 })
 
+// Le jeton n'est plus valable : App revient à la page de connexion.
+export const SESSION_EXPIRED = 'session-expired'
+
+api.interceptors.response.use(undefined, (error) => {
+    if (error.response?.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED))
+    return Promise.reject(error)
+})
+
+// Tous les cours, avec le nom de leur module.
 export async function allCourses() {
-    const { data } = await api.get('/courses', { params: { size: 100 } })
-    return data.content
+    const [courses, modules] = await Promise.all([
+        api.get('/courses', { params: { size: 100 } }),
+        api.get('/modules'),
+    ])
+    return courses.data.content.map((course) => ({
+        ...course, moduleName: modules.data.find((m) => m.id === course.moduleId)?.name ?? '',
+    }))
 }
 
 // Rend null au lieu d'une erreur quand l'élément n'existe pas (404).

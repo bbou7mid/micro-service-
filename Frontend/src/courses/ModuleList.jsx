@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Pencil } from 'lucide-react'
 import api, { errorText } from '../services/api'
 import Status from '../common/Status'
+import toast from '../common/toast'
+import Cover from './Cover'
 import ConfirmButton from '../common/ConfirmButton'
 
 const EMPTY = { name: '', level: '' }
@@ -15,6 +17,7 @@ export default function ModuleList({ modules, account }) {
         setMessage('')
         try {
             await action()
+            toast('Modification enregistrée')
             setForm(EMPTY)
             modules.reload()
         } catch (error) {
@@ -36,6 +39,7 @@ export default function ModuleList({ modules, account }) {
             <ul className="quiz-list">
                 {modules.data?.map((m) => (
                     <li key={m.id} className="quiz-row">
+                        <Cover module={m.name} small />
                         <div className="quiz-row-text">
                             <h2>{m.name}</h2>
                             <p className="quiz-meta"><span>Niveau {m.level}</span></p>
@@ -52,7 +56,7 @@ export default function ModuleList({ modules, account }) {
                 ))}
             </ul>
 
-            <form onSubmit={submit}>
+            <form className="panel" onSubmit={submit}>
                 <h2 className="space-title">{form.id ? 'Modifier le module' : 'Nouveau module'}</h2>
                 <div className="quiz-fields">
                     <label>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check, Star, X } from 'lucide-react'
+import { CalendarDays, Check, Clock, Star, X } from 'lucide-react'
 import api, { errorText, getOrNull } from '../services/api'
 import useLoad from '../common/useLoad'
+import toast from '../common/toast'
 import Status from '../common/Status'
 import { courseName } from '../common/format'
 
@@ -25,6 +26,16 @@ async function loadSessions(account) {
         .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))
 }
 
+function DateTile({ value }) {
+    const day = new Date(value)
+    return (
+        <span className="date-tile" aria-hidden="true">
+            <strong>{day.getDate()}</strong>
+            {day.toLocaleDateString('fr-FR', { month: 'short' })}
+        </span>
+    )
+}
+
 export default function SessionList({ account, courses }) {
     const { data, error, reload } = useLoad(() => loadSessions(account))
     const [busy, setBusy] = useState(false)
@@ -35,6 +46,7 @@ export default function SessionList({ account, courses }) {
         setMessage('')
         try {
             await action()
+            toast('Séance mise à jour')
             reload()
         } catch (e) {
             setMessage(errorText(e, { 409: 'Cette séance est déjà terminée ou annulée.' }))
@@ -54,14 +66,15 @@ export default function SessionList({ account, courses }) {
             <ul className="quiz-list">
                 {data?.map((s) => (
                     <li key={s.id} className="quiz-row">
+                        <DateTile value={s.scheduledAt} />
                         <div className="quiz-row-text">
                             <h2>{s.helpRequest.topic}</h2>
                             <p className="quiz-meta">
                                 <span>{courseName(courses, s.helpRequest.courseId)}</span>
                                 <span>
-                                    {new Date(s.scheduledAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
+                                    <CalendarDays size={14} /> {new Date(s.scheduledAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
                                 </span>
-                                <span>{s.durationMin} min</span>
+                                <span><Clock size={14} /> {s.durationMin} min</span>
                             </p>
                             <p className="quiz-meta">
                                 <span>Tuteur : {s.tutor}</span>
@@ -78,8 +91,8 @@ export default function SessionList({ account, courses }) {
                                         <X size={16} /> Annuler la séance
                                     </button>
                                 </>
-                            ) : <span className="quiz-score">{STATUS[s.status]}</span>}
-                            {s.rating && <span className="quiz-score">{s.rating} / 5</span>}
+                            ) : <span className={`badge ${s.status.toLowerCase()}`}>{STATUS[s.status]}</span>}
+                            {s.rating && <span className="stars-given"><Star size={16} /> {s.rating} / 5</span>}
                             {s.status === 'DONE' && !s.rating && s.helpRequest.studentId === account.id && (
                                 <span className="space-stars" role="group" aria-label="Noter le tuteur">
                                     {[1, 2, 3, 4, 5].map((n) => (

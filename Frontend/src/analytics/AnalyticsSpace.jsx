@@ -7,7 +7,7 @@ import Dashboard from './Dashboard'
 import WeeklyReport from './WeeklyReport'
 import TopTutors from './TopTutors'
 
-export default function AnalyticsSpace({ account, onBack, onLogout }) {
+export default function AnalyticsSpace({ account }) {
     const student = account.role === 'STUDENT'
     const [tab, setTab] = useState(student ? 'progress' : 'dashboard')
     const courses = useLoad(allCourses).data ?? []
@@ -19,8 +19,6 @@ export default function AnalyticsSpace({ account, onBack, onLogout }) {
                 : { dashboard: 'Tableau de bord', week: 'Semaine', tutors: 'Meilleurs tuteurs' }}
             tab={tab}
             onTab={setTab}
-            onBack={onBack}
-            onLogout={onLogout}
         >
             {tab === 'progress' && <Progress studentId={account.id} courses={courses} />}
             {tab === 'dashboard' && <Dashboard courses={courses} />}

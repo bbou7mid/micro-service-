@@ -1,15 +1,24 @@
 import { useState } from 'react'
-import { ArrowLeft, Pencil, Plus } from 'lucide-react'
+import {
+    ArrowLeft, ArrowRight, Dumbbell, ExternalLink, Eye, FileText, Link2, MessageCircleQuestion, Pencil, Play, Plus,
+} from 'lucide-react'
 import api, { errorText } from '../services/api'
 import useLoad from '../common/useLoad'
 import Status from '../common/Status'
 import ConfirmButton from '../common/ConfirmButton'
+import toast from '../common/toast'
 import { plural } from '../common/format'
+import { link } from '../common/router'
+import quizService from '../services/quizService'
+import { DIFFICULTIES } from '../quiz/difficulties'
+import Cover from './Cover'
 
 const TYPES = ['PDF', 'Vidéo', 'Lien', 'Exercice']
+const ICONS = { PDF: FileText, 'Vidéo': Play, Lien: Link2, Exercice: Dumbbell }
 
-export default function CoursePage({ course, modules, account, onBack, onEdit }) {
+export default function CoursePage({ course, module, account, onBack, onEdit }) {
     const resources = useLoad(async () => (await api.get(`/courses/${course.id}/resources`)).data, course.id)
+    const quizzes = useLoad(async () => (await quizService.list()).filter((q) => q.courseId === course.id), course.id)
     const [editing, setEditing] = useState(null)
     const [message, setMessage] = useState('')
     const canManage = account.role !== 'STUDENT'
@@ -19,6 +28,7 @@ export default function CoursePage({ course, modules, account, onBack, onEdit })
         setMessage('')
         try {
             await api.delete(url)
+            toast('Suppression faite')
             done()
         } catch (error) {
             setMessage(errorText(error, { 409: "Supprimez d'abord les ressources de ce cours." }))
@@ -30,31 +40,66 @@ export default function CoursePage({ course, modules, account, onBack, onEdit })
             <button type="button" className="space-back" onClick={onBack}>
                 <ArrowLeft size={16} /> Tous les cours
             </button>
-            <div className="quiz-title-row">
-                <h1>{course.title}</h1>
+            <header className="course-head rise">
+                <Cover module={module?.name} />
+                <div>
+                    <span className="card-tag">{module?.name}</span>
+                    <h1>{course.title}</h1>
+                    <p className="quiz-meta">
+                        <span>{module?.level}</span>
+                        <span><Eye size={14} /> {plural(course.viewsCount, 'vue')}</span>
+                    </p>
+                </div>
+            </header>
+            <div className="quiz-actions course-actions">
+                {!canDelete && (
+                    <a className="quiz-button light" href={link('forum', 'ask')}>
+                        <MessageCircleQuestion size={16} /> Poser une question
+                    </a>
+                )}
                 {canManage && (
                     <button type="button" className="quiz-button light" onClick={onEdit}>
                         <Pencil size={16} /> Modifier
                     </button>
                 )}
                 {canDelete && (
-                    <ConfirmButton question="Supprimer ce cours ?" onConfirm={() => remove(`/courses/${course.id}`, onBack)} />
+                    <ConfirmButton question={`Supprimer « ${course.title} » ?`} onConfirm={() => remove(`/courses/${course.id}`, onBack)} />
                 )}
             </div>
             {message && <p className="quiz-message" role="alert">{message}</p>}
-            <p className="quiz-meta">
-                <span>{modules?.find((m) => m.id === course.moduleId)?.name}</span>
-                <span>{plural(course.viewsCount, 'vue')}</span>
-            </p>
-            <p className="space-text" style={{ marginTop: 16 }}>{course.description}</p>
+            <p className="space-text panel">{course.description}</p>
+
+            {quizzes.data?.length > 0 && (
+                <>
+                    <h2 className="space-title">Quiz de ce cours</h2>
+                    <ul className="quiz-list">
+                        {quizzes.data.map((q) => (
+                            <li key={q.id} className="quiz-row">
+                                <div className="quiz-row-text">
+                                    <h3>{q.title}</h3>
+                                    <p className="quiz-meta">
+                                        <span className={`quiz-level ${q.difficulty.toLowerCase()}`}>{DIFFICULTIES[q.difficulty]}</span>
+                                        <span>{plural(q.questionCount, 'question')}</span>
+                                        <span>{q.durationMin} min</span>
+                                    </p>
+                                </div>
+                                <a className="quiz-button" href={link('quiz', canManage ? '' : q.id)}>
+                                    {canManage ? 'Gérer les quiz' : 'Ouvrir le quiz'} <ArrowRight className="move" size={16} />
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
 
             <h2 className="space-title">Ressources</h2>
             <Status error={resources.error} data={resources.data} empty="Aucune ressource pour ce cours." />
             <ul className="quiz-list">
                 {resources.data?.map((r) => (
                     <li key={r.id} className="quiz-row">
+                        <ResourceIcon type={r.type} />
                         <div className="quiz-row-text">
-                            <a className="space-link" href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
+                            <a className="space-link" href={r.url} target="_blank" rel="noreferrer">{r.title} <ExternalLink size={14} /></a>
                             <p className="quiz-meta"><span>{r.type}</span></p>
                         </div>
                         <div className="quiz-actions">
@@ -94,6 +139,11 @@ export default function CoursePage({ course, modules, account, onBack, onEdit })
     )
 }
 
+function ResourceIcon({ type }) {
+    const Icon = ICONS[type] ?? Link2
+    return <span className="row-icon"><Icon size={18} /></span>
+}
+
 function ResourceForm({ courseId, resource, onClose, onSaved }) {
     const [form, setForm] = useState({
         title: resource.title ?? '',
@@ -109,6 +159,7 @@ function ResourceForm({ courseId, resource, onClose, onSaved }) {
         try {
             if (resource.id) await api.put(`/resources/${resource.id}`, form)
             else await api.post(`/courses/${courseId}/resources`, form)
+            toast('Ressource enregistrée')
             onSaved()
         } catch (error) {
             setMessage(errorText(error, { 400: "Vérifiez le titre et l'adresse (http:// ou https://)." }))
@@ -116,7 +167,7 @@ function ResourceForm({ courseId, resource, onClose, onSaved }) {
     }
 
     return (
-        <form onSubmit={submit}>
+        <form className="panel" onSubmit={submit}>
             <h2 className="space-title">{resource.id ? 'Modifier la ressource' : 'Nouvelle ressource'}</h2>
             {message && <p className="quiz-message" role="alert">{message}</p>}
             <div className="quiz-fields">

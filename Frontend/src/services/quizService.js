@@ -1,13 +1,4 @@
-import axios from 'axios'
-import authService from './authService'
-
-// Tous les appels passent par la passerelle (/api) avec le jeton de MS1.
-const api = axios.create({ baseURL: '/api' })
-
-api.interceptors.request.use((config) => {
-    config.headers.Authorization = `Bearer ${authService.getToken()}`
-    return config
-})
+import api, { allCourses } from './api'
 
 const quizService = {
 
@@ -50,10 +41,7 @@ const quizService = {
         }
     },
 
-    async courses() {
-        const { data } = await api.get('/courses', { params: { size: 100 } })
-        return data.content
-    },
+    courses: allCourses,
 
 }
 
