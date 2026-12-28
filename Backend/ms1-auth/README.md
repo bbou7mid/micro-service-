@@ -61,6 +61,8 @@ Au démarrage avec `auth.seed.enabled=true`, 5 comptes sont créés si la table 
 |---|---|---|---|---|
 | `POST` | `/api/auth/register` | `201`, `400`, `403` (rôle ADMIN refusé), `409` | Public | Crée un compte (`Account`), provisionne Keycloak (si activé) et publie `AccountRegistered` |
 | `POST` | `/api/auth/login` | `200`, `401`, `403` | Public | Authentifie l'utilisateur et retourne un JWT (`403` si le compte est désactivé) |
+| `POST` | `/api/auth/password/forgot` | `202`, `400` | Public | Envoie par e-mail (SMTP) un lien pour choisir un nouveau mot de passe ; répond `202` même si l'adresse est inconnue |
+| `POST` | `/api/auth/password/reset` | `204`, `400` | Public | Change le mot de passe (MS1 et Keycloak) avec le lien reçu, valable 15 minutes et une seule fois |
 | `GET` | `/api/auth/me` | `200`, `401` | Authentifié | Retourne le compte courant (via `Authorization: Bearer <jwt>` ou headers `X-User-*`) |
 | `GET` | `/api/auth/accounts?role=&page=&size=` | `200`, `403` | `ADMIN` | Liste paginée des comptes avec filtre optionnel par `role` |
 | `PUT` | `/api/auth/accounts/{id}/role` | `200`, `403`, `404` | `ADMIN` | Modifie le rôle (`STUDENT`, `TEACHER`, `ADMIN`) et synchronise Keycloak |

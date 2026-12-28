@@ -51,6 +51,12 @@ Technologies : Java 17, Spring Boot 3, Node.js 22 (MS7), Spring Cloud (Gateway, 
 3. Vérifier que tous les services sont dans Eureka : http://localhost:8761
 4. Ouvrir http://localhost:5173
 
+**Ajouter les cours, les quiz et les questions de démonstration** (Node.js 22, projet démarré), depuis `Backend` :
+```
+node demo/remplir.mjs
+```
+Le contenu est dans `demo/contenu.mjs`. Relancer la commande n'ajoute rien en double.
+
 **Sans XAMPP** (la base de MS5 est alors dans Docker), depuis `Backend` :
 ```
 docker compose -f docker-compose.yml -f docker-compose.sans-xampp.yml up -d --build
@@ -65,6 +71,7 @@ Une inscription crée un compte STUDENT ou TEACHER ; seul un administrateur peut
 
 | Page | Service | Qui |
 |---|---|---|
+| Accueil (résumé, raccourcis) | tous les services | Tous |
 | Cours (cours, ressources, modules) | MS3 | Tous ; ajout et modification : enseignant, administrateur ; suppression : administrateur |
 | Quiz | MS5 | Tous |
 | Tutorat (demande, séances, note) | MS4 | Tous ; la demande est réservée aux étudiants |
@@ -85,6 +92,15 @@ Une inscription crée un compte STUDENT ou TEACHER ; seul un administrateur peut
 | Keycloak (realm `peerlearn`) | http://localhost:8180 |
 | Eureka | http://localhost:8761 |
 | RabbitMQ | http://localhost:15672 |
+| Mailpit (e-mails de test) | http://localhost:8026 |
+
+## Mot de passe oublié (SMTP)
+
+Sur la page de connexion, « Mot de passe oublié ? » envoie un lien par e-mail. MS1 crée le lien (valable 15 minutes, une seule fois), l'envoie par SMTP, puis change le mot de passe dans sa base et dans Keycloak.
+
+Par défaut, les e-mails arrivent dans Mailpit, une boîte mail de test : http://localhost:8026. Rien ne sort du PC.
+
+Pour envoyer de vrais e-mails : dans `Backend`, copier `.env.example` sous le nom `.env`, le remplir, puis `docker compose up -d ms1-auth`. Ne pas mettre `.env` sur GitHub. Le lien contient `localhost` : il s'ouvre seulement sur le PC où tourne le projet.
 
 ## Configuration centralisée
 

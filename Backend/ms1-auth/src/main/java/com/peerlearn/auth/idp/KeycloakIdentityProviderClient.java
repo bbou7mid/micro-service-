@@ -133,7 +133,7 @@ public class KeycloakIdentityProviderClient implements IdentityProviderClient {
 
     private boolean addMissingUser(Account account, String rawPassword) {
         if (account.getPasswordHash() == null || !passwordEncoder.matches(rawPassword, account.getPasswordHash())
-                || userExists(account.getEmail())) {
+                || findUserId(account.getEmail()) != null) {
             return false;
         }
         String keycloakId = createUser(account.getEmail(), rawPassword, account.getFullName(), account.getRole());
@@ -141,14 +141,52 @@ public class KeycloakIdentityProviderClient implements IdentityProviderClient {
         return true;
     }
 
-    private boolean userExists(String email) {
+    /** Change le mot de passe et ferme les sessions deja ouvertes chez Keycloak. */
+    @Override
+    public void resetPassword(String email, String newPassword) {
+        String keycloakId = findUserId(email);
+        if (keycloakId == null) {
+            // compte jamais connecte : il sera cree dans Keycloak a sa premiere connexion, avec le mot de passe de MS1
+            return;
+        }
+        try {
+            String adminToken = fetchAdminToken();
+            restClient.put()
+                    .uri("/admin/realms/{realm}/users/{id}/reset-password", props.getRealm(), keycloakId)
+                    .header("Authorization", "Bearer " + adminToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("type", "password", "value", newPassword, "temporary", false))
+                    .retrieve()
+                    .toBodilessEntity();
+            closeSessions(adminToken, keycloakId);
+        } catch (IdentityProviderException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IdentityProviderException("Failed to change the password in Keycloak: " + e.getMessage(), e);
+        }
+    }
+
+    /** Le mot de passe est deja change : un echec ici ne doit pas annuler l'operation. */
+    private void closeSessions(String adminToken, String keycloakId) {
+        try {
+            restClient.post()
+                    .uri("/admin/realms/{realm}/users/{id}/logout", props.getRealm(), keycloakId)
+                    .header("Authorization", "Bearer " + adminToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception e) {
+            log.warn("Keycloak sessions of user {} could not be closed: {}", keycloakId, e.getMessage());
+        }
+    }
+
+    private String findUserId(String email) {
         try {
             List<Map<String, Object>> found = restClient.get()
                     .uri("/admin/realms/{realm}/users?username={email}&exact=true", props.getRealm(), email)
                     .header("Authorization", "Bearer " + fetchAdminToken())
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
-            return found != null && !found.isEmpty();
+            return found == null || found.isEmpty() ? null : String.valueOf(found.get(0).get("id"));
         } catch (IdentityProviderException e) {
             throw e;
         } catch (Exception e) {

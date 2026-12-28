@@ -26,6 +26,13 @@ services:
       timeout: 5s
       retries: 10
 
+  # Boite mail de test : recoit les e-mails envoyes par MS1, rien ne sort du PC (http://localhost:8026)
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: peerlearn-mailpit
+    ports:
+      - "127.0.0.1:8026:8025"
+
   mongodb:
     image: mongo:7.0
     container_name: peerlearn-mongodb
@@ -104,6 +111,14 @@ services:
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
       AUTH_SEED_ENABLED: "true"
+      # E-mails : Mailpit par defaut ; une vraie boite se regle dans le fichier .env (modele : .env.example)
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_FROM: ${SMTP_FROM:-ne-pas-repondre@peerlearn.tn}
       AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
     depends_on:
       config-server:

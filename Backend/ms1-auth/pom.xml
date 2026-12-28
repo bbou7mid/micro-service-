@@ -67,6 +67,12 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- Envoi d'e-mails (SMTP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Actuator -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

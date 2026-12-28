@@ -30,6 +30,12 @@ public interface IdentityProviderClient {
     void updateUserStatus(String keycloakId, boolean enabled);
 
     /**
+     * Replaces the password in the identity provider. In local mode MS1 only uses its own hash.
+     */
+    default void resetPassword(String email, String newPassword) {
+    }
+
+    /**
      * Stores the MS1 account id on the identity provider user, so that tokens carry the accountId claim.
      */
     default void linkAccount(String keycloakId, Long accountId) {
