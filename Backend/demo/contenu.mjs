@@ -183,6 +183,87 @@ Au programme :
       ['Apprendre les branches en jouant', 'Exercice', 'https://learngitbranching.js.org/?locale=fr_FR'],
     ],
   },
+  {
+    by: 'hatem', module: 'Programmation', title: 'Algorithmique et structures de données',
+    description: `Écrire des programmes rapides et choisir la bonne structure.
+
+Au programme :
+• mesurer la complexité d'un algorithme ;
+• listes, piles et files ;
+• recherche et tri ;
+• arbres et tables de hachage.
+
+À suivre après « Introduction à Java ».`,
+    resources: [
+      ['Voir les algorithmes en images', 'Lien', 'https://visualgo.net/en'],
+      ['Structures de données pas à pas', 'Exercice', 'https://www.w3schools.com/dsa/'],
+    ],
+  },
+  {
+    by: 'leila', module: 'Programmation', title: "Python pour l'analyse de données",
+    description: `Lire, nettoyer et résumer des données avec Python.
+
+Au programme :
+• listes, dictionnaires et fonctions ;
+• tableaux avec pandas ;
+• valeurs manquantes ;
+• premiers graphiques.
+
+Les exercices utilisent de petits fichiers fournis dans le cours.`,
+    resources: [
+      ['Le tutoriel Python en français', 'Lien', 'https://docs.python.org/fr/3/tutorial/'],
+      ['pandas en 10 minutes', 'Lien', 'https://pandas.pydata.org/docs/user_guide/10min.html'],
+      ['Exercices pandas', 'Exercice', 'https://www.kaggle.com/learn/pandas'],
+    ],
+  },
+  {
+    by: 'leila', module: 'Mathématiques', title: 'Algèbre linéaire',
+    description: `Les vecteurs et les matrices, expliqués par l'image.
+
+Au programme :
+• vecteurs et opérations ;
+• matrices et produit matriciel ;
+• systèmes d'équations ;
+• déterminant et matrice inverse.
+
+Une base utile pour l'image, la 3D et l'intelligence artificielle.`,
+    resources: [
+      ["L'essentiel en animations", 'Lien', 'https://www.3blue1brown.com/topics/linear-algebra'],
+      ['Exercices progressifs', 'Exercice', 'https://www.khanacademy.org/math/linear-algebra'],
+      ["Vue d'ensemble", 'Lien', 'https://fr.wikipedia.org/wiki/Alg%C3%A8bre_lin%C3%A9aire'],
+    ],
+  },
+  {
+    by: 'hatem', module: 'Outils et sécurité', title: 'Linux et ligne de commande',
+    description: `Être à l'aise dans un terminal.
+
+Au programme :
+• se déplacer et gérer des fichiers ;
+• droits et utilisateurs ;
+• chercher dans un texte avec grep ;
+• écrire un petit script.
+
+Ces commandes servent aussi dans les conteneurs Docker.`,
+    resources: [
+      ['La ligne de commande pour débuter', 'Lien', 'https://ubuntu.com/tutorials/command-line-for-beginners'],
+      ['Apprendre en jouant : Bandit', 'Exercice', 'https://overthewire.org/wargames/bandit/'],
+    ],
+  },
+  {
+    by: 'hatem', module: 'Outils et sécurité', title: 'Tests et qualité du code',
+    description: `Modifier son code sans peur de le casser.
+
+Au programme :
+• tests unitaires avec JUnit ;
+• tests d'une API Spring Boot ;
+• remplacer un service avec un mock ;
+• lancer les tests à chaque envoi sur GitHub.`,
+    resources: [
+      ['Guide de JUnit 5', 'Lien', 'https://junit.org/junit5/docs/current/user-guide/'],
+      ['Tester une application Spring', 'Exercice', 'https://spring.io/guides/gs/testing-web'],
+      ['La pyramide des tests', 'Lien', 'https://martinfowler.com/articles/practical-test-pyramid.html'],
+    ],
+  },
 ]
 
 export const QUIZZES = [
@@ -286,13 +367,76 @@ export const QUIZZES = [
       ['Que faut-il écrire dans un message de commit ?', 'Une phrase courte qui décrit le changement', 'Son mot de passe', 'Tout le code', 'Rien'],
     ],
   },
-]
-
-// qui : compte de DevSeedService ; aide : cours ou il peut etre tuteur
-export const PROFILES = [
-  { who: 'student1', level: '3e année', help: ['Git et GitHub', 'Introduction à Java'], slots: [['MONDAY', '16:00', '18:00']] },
-  { who: 'student2', level: '4e année', help: ['Bases de données et SQL', 'Docker et conteneurs', 'Microservices avec Spring Cloud'], slots: [['THURSDAY', '10:00', '12:00']] },
-  { who: 'teacher', level: 'Enseignante', help: [], slots: [] },
+  {
+    by: 'hatem', course: 'Algorithmique et structures de données', title: 'Complexité et structures de données', difficulty: 'MEDIUM', durationMin: 12,
+    questions: [
+      ['Quelle est la complexité de la recherche dichotomique dans un tableau trié ?', 'O(log n)', 'O(n)', 'O(n²)', 'O(1)'],
+      ['Quelle structure suit la règle « dernier entré, premier sorti » ?', 'La pile', 'La file', "L'arbre", 'La table de hachage'],
+      ['Quelle condition faut-il pour la recherche dichotomique ?', 'Le tableau doit être trié', 'Le tableau doit être vide', 'Les valeurs doivent être des textes', 'Le tableau doit avoir une taille paire'],
+      ['Deux boucles imbriquées sur n éléments donnent en général :', 'O(n²)', 'O(n)', 'O(log n)', 'O(2)'],
+      ['En moyenne, combien de temps prend une recherche dans une table de hachage ?', 'O(1)', 'O(n)', 'O(n²)', 'O(n log n)'],
+    ],
+  },
+  {
+    by: 'leila', course: "Python pour l'analyse de données", title: 'Python : listes et DataFrames', difficulty: 'EASY', durationMin: 10,
+    questions: [
+      ['Quel est le numéro du premier élément d\'une liste Python ?', '0', '1', '-1', "Il n'y en a pas"],
+      ['Quelle fonction pandas lit un fichier CSV ?', 'read_csv()', 'open_csv()', 'load()', 'import_file()'],
+      ["Que montre df.head() ?", 'Les premières lignes du tableau', 'Le nom du fichier', 'La dernière colonne', 'Les erreurs du programme'],
+      ['Quelle structure associe une clé à une valeur ?', 'Le dictionnaire', 'La liste', 'Le tuple', "L'ensemble"],
+      ['Quelle méthode supprime les lignes avec des valeurs manquantes ?', 'dropna()', 'fillna()', 'clear()', 'remove()'],
+    ],
+  },
+  {
+    by: 'leila', course: 'Algèbre linéaire', title: 'Vecteurs et matrices', difficulty: 'MEDIUM', durationMin: 15,
+    questions: [
+      ['Quelle est la somme des vecteurs (1, 2) et (3, 4) ?', '(4, 6)', '(3, 8)', '(4, 4)', '(2, 2)'],
+      ['On multiplie une matrice 2×3 par une matrice 3×4. Quelle est la taille du résultat ?', '2×4', '3×3', '4×2', 'Le calcul est impossible'],
+      ['Quel est le déterminant de la matrice [[1, 2], [3, 4]] ?', '-2', '10', '2', '0'],
+      ['Que vaut le produit scalaire de deux vecteurs perpendiculaires ?', '0', '1', '-1', 'Leur longueur'],
+      ['Quand une matrice carrée a-t-elle une inverse ?', 'Quand son déterminant est différent de 0', 'Toujours', 'Quand elle contient un 0', 'Quand son déterminant vaut 0'],
+    ],
+  },
+  {
+    by: 'hatem', course: 'Linux et ligne de commande', title: 'Commandes Linux essentielles', difficulty: 'EASY', durationMin: 10,
+    questions: [
+      ['Quelle commande affiche les fichiers du dossier ?', 'ls', 'cd', 'rm', 'pwd'],
+      ['Quelle commande affiche le dossier où vous êtes ?', 'pwd', 'ls', 'who', 'cat'],
+      ['Comment rendre un script exécutable ?', 'chmod +x script.sh', 'chown script.sh', 'run script.sh', 'mkdir script.sh'],
+      ['Quelle commande cherche un mot dans un fichier ?', 'grep', 'touch', 'mv', 'echo'],
+      ['À quoi sert le symbole | (pipe) ?', "À envoyer le résultat d'une commande à la suivante", 'À séparer deux dossiers', 'À supprimer un fichier', 'À écrire un commentaire'],
+    ],
+  },
+  {
+    by: 'hatem', course: 'Tests et qualité du code', title: 'Tests automatiques : les bases', difficulty: 'MEDIUM', durationMin: 12,
+    questions: [
+      ["Que vérifie un test unitaire ?", 'Une petite partie du code, seule', "Toute l'application avec la base", 'La vitesse du réseau', 'Les couleurs du site'],
+      ['Quelle annotation JUnit 5 déclare un test ?', '@Test', '@Check', '@Run', '@Bean'],
+      ['À quoi sert un mock ?', 'À remplacer un service réel pendant le test', 'À supprimer les tests lents', 'À compiler plus vite', 'À créer une base de données'],
+      ['Quand lancer les tests automatiques ?', 'À chaque envoi du code', 'Une fois par an', 'Seulement après un problème', 'Jamais sur un petit projet'],
+      ['Que faire en premier quand on trouve un bug ?', 'Écrire un test qui le montre', 'Supprimer la fonction', 'Désactiver les tests', "Attendre qu'il disparaisse"],
+    ],
+  },
+  {
+    by: 'leila', course: 'Statistiques et probabilités', title: 'Probabilités : premiers calculs', difficulty: 'HARD', durationMin: 15,
+    questions: [
+      ['On lance un dé équilibré. Quelle est la probabilité d\'obtenir un nombre pair ?', '1/2', '1/6', '1/3', '2/3'],
+      ['On lance deux pièces. Quelle est la probabilité d\'obtenir deux fois pile ?', '1/4', '1/2', '1/3', '3/4'],
+      ['A et B sont indépendants. Que vaut P(A et B) ?', 'P(A) × P(B)', 'P(A) + P(B)', 'P(A) − P(B)', '1'],
+      ["La probabilité d'un événement est 0,3. Quelle est celle de son contraire ?", '0,7', '0,3', '1,3', '0'],
+      ["Dans une loi normale, quelle part des valeurs est à moins d'un écart-type de la moyenne ?", 'Environ 68 %', 'Environ 50 %', 'Environ 95 %', '100 %'],
+    ],
+  },
+  {
+    by: 'hatem', course: 'Introduction à Java', title: 'Java : boucles et tableaux', difficulty: 'EASY', durationMin: 10,
+    questions: [
+      ['Combien de fois tourne for (int i = 0; i < 5; i++) ?', '5 fois', '4 fois', '6 fois', 'Sans fin'],
+      ["Comment connaître la taille d'un tableau t ?", 't.length', 't.size()', 't.count', 'length(t)'],
+      ["Quel est l'indice du dernier élément d'un tableau de 10 cases ?", '9', '10', '1', '0'],
+      ['Quelle boucle exécute son contenu au moins une fois ?', 'do ... while', 'while', 'for', 'for-each'],
+      ['Que fait le mot-clé break dans une boucle ?', 'Il arrête la boucle', 'Il passe au tour suivant', 'Il ferme le programme', 'Il recommence la boucle'],
+    ],
+  },
 ]
 
 export const FORUM = [

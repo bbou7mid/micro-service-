@@ -17,14 +17,14 @@ Prometheus (:9090) ──> mesures ──> Grafana (:3001)
 | Service | Port | Rôle | Base | Responsable |
 |---|---|---|---|---|
 | ms1-auth | 8081 | Comptes, rôles, connexion | MySQL | Malek Nasri |
-| ms2-profile | 8082 | Profils, disponibilités, notes | H2 | Nour Elhouda Charni |
+| ms2-profile | 8082 | Profils, disponibilités, notes | MySQL | Nour Elhouda Charni |
 | ms3-course-resource | 8083 | Modules, cours, ressources | MySQL | Zaineb Ben Ayed |
 | ms4-tutoring | 8084 (interne) | Demandes, séances, évaluations | MySQL | Mohamed Koussay Elkar |
 | ms5-assessment | 8085 | Quiz, correction automatique, scores | MySQL (XAMPP) | Ahmed Mokhtar |
 | ms6-analytics | 8086 | Statistiques, classement, rapport | MySQL | Oussema Matmati |
 | ms7-forum-node | 8087 | Forum, votes, modération, chat (**Node.js**) | MongoDB | Commun |
 
-Technologies : Java 17, Spring Boot 3, Node.js 22 (MS7), Spring Cloud (Gateway, Eureka, OpenFeign), Keycloak 25, RabbitMQ, MySQL, H2, MongoDB, Docker Compose, React 19 + Vite.
+Technologies : Java 17, Spring Boot 3, Node.js 22 (MS7), Spring Cloud (Gateway, Eureka, OpenFeign), Keycloak 25, RabbitMQ, MySQL, MongoDB, Docker Compose, React 19 + Vite.
 
 ## Événements RabbitMQ
 
@@ -51,11 +51,11 @@ Technologies : Java 17, Spring Boot 3, Node.js 22 (MS7), Spring Cloud (Gateway, 
 3. Vérifier que tous les services sont dans Eureka : http://localhost:8761
 4. Ouvrir http://localhost:5173
 
-**Ajouter les cours, les quiz et les questions de démonstration** (Node.js 22, projet démarré), depuis `Backend` :
+**Ajouter les cours, les quiz, les étudiants et l'activité de démonstration** (Node.js 22, projet démarré), depuis `Backend` :
 ```
 node demo/remplir.mjs
 ```
-Le contenu est dans `demo/contenu.mjs`. Relancer la commande n'ajoute rien en double.
+Les cours et les quiz sont dans `demo/contenu.mjs` ; les étudiants (personnes inventées), les séances, les résultats, le forum et le chat dans `demo/communaute.mjs`. `demo/dates.mjs` répartit les dates sur deux semaines. Relancer la commande n'ajoute rien en double.
 
 **Sans XAMPP** (la base de MS5 est alors dans Docker), depuis `Backend` :
 ```
