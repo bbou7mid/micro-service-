@@ -88,6 +88,42 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
 
+  # MS8 en Python ; l'IA est remplacee par de fausses reponses
+  ms8-python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/ms8-ai
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Backend/ms8-ai/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  # MS9 en Python, avec un vrai MongoDB
+  ms9-python:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports: ["27017:27017"]
+    defaults:
+      run:
+        working-directory: Backend/ms9-notification
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Backend/ms9-notification/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

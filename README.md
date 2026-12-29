@@ -5,7 +5,7 @@ Plateforme de tutorat entre étudiants, en microservices. Mini-projet ESPRIT MT-
 ## Architecture
 
 ```
-Site React (:5173) ──> API Gateway (:8080) ──> MS1 … MS7
+Site React (:5173) ──> API Gateway (:8080) ──> MS1 … MS9
                         │                        ├─ OpenFeign : appels directs
 Keycloak (:8180) ───────┤ jetons JWT             └─ RabbitMQ  : événements (peerlearn.events)
 Eureka (:8761) ─────────┤ registre
@@ -23,19 +23,31 @@ Prometheus (:9090) ──> mesures ──> Grafana (:3001)
 | ms5-assessment | 8085 | Quiz, correction automatique, scores | MySQL (XAMPP) | Ahmed Mokhtar |
 | ms6-analytics | 8086 | Statistiques, classement, rapport | MySQL | Oussema Matmati |
 | ms7-forum-node | 8087 | Forum, votes, modération, chat (**Node.js**) | MongoDB | Commun |
+| ms8-ai | 8088 | Assistant IA (**Python**, Gemini) | aucune | Commun |
+| ms9-notification | 8089 | Notifications (**Python**) | MongoDB | Commun |
 
-Technologies : Java 17, Spring Boot 3, Node.js 22 (MS7), Spring Cloud (Gateway, Eureka, OpenFeign), Keycloak 25, RabbitMQ, MySQL, MongoDB, Docker Compose, React 19 + Vite.
+Technologies : Java 17, Spring Boot 3, Node.js 22 (MS7), Python 3.13 (MS8 avec Gemini, MS9), Spring Cloud (Gateway, Eureka, OpenFeign), Keycloak 25, RabbitMQ, MySQL, MongoDB, Docker Compose, React 19 + Vite.
 
 ## Événements RabbitMQ
 
 | Événement | Envoyé par | Reçu par |
 |---|---|---|
-| AccountRegistered | MS1 | MS2 |
-| CourseCreated | MS3 | MS5, MS7 |
-| SessionCompleted | MS4 | MS6 |
-| SessionRated | MS4 | MS2, MS6 |
-| QuizSubmitted | MS5 | MS6 |
-| PostCreated | MS7 | MS6 |
+| AccountRegistered | MS1 | MS2, MS9 |
+| CourseCreated | MS3 | MS5, MS7, MS9 |
+| SessionCompleted | MS4 | MS6, MS9 |
+| SessionRated | MS4 | MS2, MS6, MS9 |
+| QuizSubmitted | MS5 | MS6, MS9 |
+| PostCreated | MS7 | MS6, MS9 |
+
+## Notifications (MS9)
+
+MS9 lit tous les événements du tableau dans sa propre file (`notification.events`) et les transforme en notifications : quiz corrigé (étudiant), séance terminée (étudiant et tuteur), nouvelle note (tuteur), nouveau cours (tous), nouvelle question (enseignants), nouveau compte (administrateur). Le site les montre avec la cloche. Un événement reçu deux fois ne crée qu'une notification ; elles sont gardées 90 jours. MS2 donne le profil de l'utilisateur et MS3 le titre des cours.
+
+## Assistant IA (MS8)
+
+Le bouton « Assistant » est sur toutes les pages. L'IA choisit elle-même les services à lire : résultats (MS5), cours (MS3), tuteurs (MS2 et MS4), forum (MS7) et, pour un administrateur, comptes sans e-mail (MS1). Elle ne fait que des lectures, avec le jeton de l'utilisateur.
+
+Pour l'activer, créer une clé gratuite sur https://aistudio.google.com/apikey, la mettre dans `.env` (`GEMINI_API_KEY=`), puis `docker compose up -d ms8-ai`. Avec l'offre gratuite, Google peut utiliser les textes envoyés pour améliorer ses produits : ne pas y mettre de vraies données personnelles. Les limites par utilisateur sont dans `config-repo/ai.properties`. Sans clé, la réponse vient de règles simples et l'écran l'indique.
 
 ## Lancer le projet
 
@@ -96,11 +108,11 @@ Une inscription crée un compte STUDENT ou TEACHER ; seul un administrateur peut
 
 ## Mot de passe oublié (SMTP)
 
-Sur la page de connexion, « Mot de passe oublié ? » envoie un lien par e-mail. MS1 crée le lien (valable 15 minutes, une seule fois), l'envoie par SMTP, puis change le mot de passe dans sa base et dans Keycloak.
+Sur la page de connexion, « Mot de passe oublié ? » envoie un code à 8 chiffres par e-mail. L'utilisateur l'écrit sur le site avec son nouveau mot de passe. MS1 crée le code (valable 15 minutes, 5 essais, une seule fois), l'envoie par SMTP, puis change le mot de passe dans sa base et dans Keycloak.
 
 Par défaut, les e-mails arrivent dans Mailpit, une boîte mail de test : http://localhost:8026. Rien ne sort du PC.
 
-Pour envoyer de vrais e-mails : dans `Backend`, copier `.env.example` sous le nom `.env`, le remplir, puis `docker compose up -d ms1-auth`. Ne pas mettre `.env` sur GitHub. Le lien contient `localhost` : il s'ouvre seulement sur le PC où tourne le projet.
+Pour envoyer de vrais e-mails : dans `Backend`, copier `.env.example` sous le nom `.env`, le remplir, puis `docker compose up -d ms1-auth`. Ne pas mettre `.env` sur GitHub. L'e-mail ne contient aucun lien : le code se lit sur n'importe quel téléphone.
 
 ## Configuration centralisée
 

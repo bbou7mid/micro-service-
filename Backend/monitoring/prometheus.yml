@@ -17,3 +17,5 @@ scrape_configs:
           - ms5-assessment-2:8085
           - ms6-analytics:8086
           - ms7-forum-chat:8087
+          - ms8-ai:8088
+          - ms9-notification:8089

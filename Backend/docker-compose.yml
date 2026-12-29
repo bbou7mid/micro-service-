@@ -319,6 +319,66 @@ services:
       eureka-server:
         condition: service_started
 
+  # MS8 en Python : assistant IA. Sans cle, il repond avec des regles simples, sans IA.
+  ms8-ai:
+    build: ./ms8-ai
+    container_name: peerlearn-ms8-ai
+    ports:
+      - "127.0.0.1:8088:8088"
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      PROFILE: docker
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8088/actuator/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+
+  # MS9 en Python : lit les evenements de RabbitMQ et cree les notifications
+  ms9-notification:
+    build: ./ms9-notification
+    container_name: peerlearn-ms9-notification
+    ports:
+      - "127.0.0.1:8089:8089"
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      PROFILE: docker
+      INTEGRATION_MODE: integrated
+      MONGO_URI: mongodb://mongodb:27017/peerlearn_notifications
+      RABBIT_HOST: rabbitmq
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      AUTH_JWT_SECRET: peerlearn-dev-secret-key-change-in-production-2026-mt41
+      AUTH_KEYCLOAK_ENABLED: "true"
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/peerlearn
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8089/actuator/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      config-server:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+
   # Configuration centralisee (dossier config-repo)
   config-server:
     build: ./config-server

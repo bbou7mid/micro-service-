@@ -18,6 +18,8 @@ import ForumSpace from './forum/ForumSpace'
 import AnalyticsSpace from './analytics/AnalyticsSpace'
 import AccountSpace from './accounts/AccountSpace'
 import './ui.css'
+import './assistant/assistant.css'
+import './notifications/notifications.css'
 
 const PAGES = [
     { key: 'home', label: 'Accueil', icon: House, page: Home },
@@ -29,9 +31,6 @@ const PAGES = [
     { key: 'profile', label: 'Profil et tuteurs', icon: Users, page: ProfileSpace },
     { key: 'accounts', label: 'Comptes', icon: ShieldCheck, page: AccountSpace, admin: true },
 ]
-
-// Adresse du lien envoyé par e-mail (voir PasswordResetMailer.java dans MS1)
-const RESET_SPACE = 'nouveau-mot-de-passe'
 
 // Retour de la page de Keycloak, ou session gardée quand on recharge la page.
 async function openSession() {
@@ -92,20 +91,12 @@ export default function App() {
     if (!ready) {
         return <div className="splash" role="status" aria-label="Chargement"><GraduationCap size={44} /></div>
     }
-    const resetToken = space === RESET_SPACE ? target : ''
-    if (!account || resetToken) {
+    if (!account) {
         return (
             <AuthPage
                 key={notice}
                 notice={notice}
-                resetToken={resetToken}
                 onLogin={(user) => { setNotice(''); setAccount(user) }}
-                // le lien ne reste pas dans l'historique, et une session ouverte avec l'ancien mot de passe est fermée
-                onLeaveReset={() => {
-                    authService.logout()
-                    setAccount(null)
-                    window.location.replace('#/')
-                }}
             />
         )
     }

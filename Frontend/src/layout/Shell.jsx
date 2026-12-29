@@ -4,9 +4,13 @@ import Avatar from '../common/Avatar'
 import Toasts from '../common/Toasts'
 import { ROLES } from '../common/format'
 import { link } from '../common/router'
+import Assistant from '../assistant/Assistant'
+import { Bell, NotificationPanel } from '../notifications/Notifications'
+import useNotifications from '../notifications/useNotifications'
 
 export default function Shell({ account, pages, current, onNavigate, onLogout, children }) {
     const [open, setOpen] = useState(false)
+    const notifications = useNotifications()
     const name = account.fullName || account.email
 
     return (
@@ -20,6 +24,7 @@ export default function Shell({ account, pages, current, onNavigate, onLogout, c
                     <Menu size={22} />
                 </button>
                 <span className="shell-brand"><GraduationCap size={22} /> PeerLearn</span>
+                <Bell {...notifications} />
                 <Avatar name={name} size={34} />
             </header>
 
@@ -30,6 +35,7 @@ export default function Shell({ account, pages, current, onNavigate, onLogout, c
                     <a className="shell-brand" href={link('home')} onClick={() => { setOpen(false); onNavigate() }}>
                         <span className="shell-logo"><GraduationCap size={22} /></span> PeerLearn
                     </a>
+                    <Bell {...notifications} />
                     <button type="button" className="icon-button sidebar-close" aria-label="Fermer le menu" onClick={() => setOpen(false)}>
                         <X size={20} />
                     </button>
@@ -61,6 +67,8 @@ export default function Shell({ account, pages, current, onNavigate, onLogout, c
             </aside>
 
             <main id="contenu" className="shell-main" tabIndex={-1}>{children}</main>
+            {notifications.open && <NotificationPanel {...notifications} />}
+            <Assistant account={account} />
             <Toasts />
         </div>
     )

@@ -1,0 +1,33 @@
+/* Cloche et liste des notifications */
+.bell { position: relative; }
+.bell-count {
+    position: absolute; top: 2px; right: 0; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #dc2626;
+    color: white; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.bell-shade { position: fixed; inset: 0; z-index: 38; }
+.bell-panel {
+    position: fixed; left: 16px; top: 72px; z-index: 39; display: flex; flex-direction: column;
+    width: min(380px, calc(100vw - 32px)); max-height: min(560px, calc(100dvh - 120px)); overflow: hidden;
+    border: 1px solid var(--line); border-radius: 20px; background: white; color: var(--ink);
+    box-shadow: 0 24px 60px rgb(23 20 58 / 28%); animation: page-in .25s var(--ease);
+}
+.bell-panel header { display: flex; align-items: center; gap: 8px; padding: 12px 10px 12px 18px; border-bottom: 1px solid var(--line); }
+.bell-panel h2 { flex: 1; margin: 0; font-size: 17px; }
+.bell-all { padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--brand); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bell-all:hover { background: var(--brand-tint); }
+.bell-panel ul { margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.bell-panel li + li { border-top: 1px solid var(--line); }
+.bell-panel li a { display: flex; gap: 12px; padding: 13px 18px; }
+.bell-panel li a:hover { background: #f7f5fd; }
+.bell-panel li a.unread { background: var(--brand-tint); }
+.bell-text { display: grid; gap: 2px; min-width: 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.bell-text small { color: #625f78; font-size: 12px; }
+.bell-panel li a:not(.unread) strong { font-weight: 600; }
+.bell-empty { margin: 0; padding: 24px 18px; font-size: 14px; line-height: 1.5; }
+.bell-panel .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.topbar .bell { margin-left: auto; margin-right: 6px; }
+
+@media (max-width: 900px) {
+    .sidebar .bell { display: none; }
+    .bell-panel { left: auto; right: 12px; top: 64px; }
+}

@@ -20,7 +20,8 @@ import java.util.List;
 public class SwaggerRoutes {
 
     static final List<String> SERVICES = List.of(
-            "auth", "profile", "course-resource", "tutoring", "assessment", "analytics", "forum-chat");
+            "auth", "profile", "course-resource", "tutoring", "assessment", "analytics", "forum-chat", "ai",
+            "notification");
 
     @Bean
     public RouteLocator swaggerDocs(RouteLocatorBuilder builder, ObjectMapper json) {
