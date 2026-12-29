@@ -1,6 +1,6 @@
 # MS2 – Profile (PeerLearn)
 
-Microservice **Spring Boot 3.3 / Java 17 / H2 / RabbitMQ**, port **8082**, nom Eureka `profile`.
+Microservice **Spring Boot 3.3 / Java 17 / MySQL / RabbitMQ**, port **8082**, nom Eureka `profile`.
 Conforme à la présentation (slides 15-16) : profils étudiants, matières (besoins / points forts),
 disponibilités, réputation des tuteurs.
 
@@ -62,5 +62,5 @@ Pour consommer les événements : `docker compose -f docker-compose.dev.yml up -
 Scénario de requêtes : `samples/requests.http`.
 
 ## Variables d'environnement
-`SERVER_PORT`, `DB_URL` (défaut H2 mémoire), `DB_USER`, `DB_PASSWORD`, `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER`, `RABBIT_PASS`,
+`SERVER_PORT`, `DB_URL` (MySQL avec Docker, fichier H2 par défaut), `DB_USER`, `DB_PASSWORD`, `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER`, `RABBIT_PASS`,
 `EUREKA_ENABLED`, `EUREKA_URL`, `PROFILE_MESSAGING_ENABLED`, `AUTH_JWT_SECRET`, `AUTH_KEYCLOAK_ENABLED`.

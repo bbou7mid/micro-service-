@@ -137,12 +137,13 @@ services:
     container_name: peerlearn-ms2-profile
     ports:
       - "8082:8082"
-    volumes:
-      - ms2_data:/app/data
     environment:
       CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       SPRING_PROFILES_ACTIVE: docker
       SERVER_PORT: "8082"
+      DB_URL: "jdbc:mysql://mysql:3306/peerlearn_profile?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USER: root
+      DB_PASSWORD: root
       RABBIT_HOST: rabbitmq
       EUREKA_ENABLED: "true"
       EUREKA_URL: http://eureka-server:8761/eureka/
@@ -153,6 +154,8 @@ services:
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/peerlearn/protocol/openid-connect/certs
     depends_on:
       config-server:
+        condition: service_healthy
+      mysql:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -369,7 +372,6 @@ services:
 volumes:
   mysql_data:
   keycloak_data:
-  ms2_data:
   mongo_data:
 
 
