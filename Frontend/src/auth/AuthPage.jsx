@@ -15,12 +15,10 @@ import authService from '../services/authService'
 import keycloakService from '../services/keycloakService'
 import ForgotPassword from './ForgotPassword'
 import PasswordInput from './PasswordInput'
-import ResetPassword from './ResetPassword'
 import './auth.css'
 
 // notice : message à afficher à l'ouverture, par exemple une session expirée.
-// resetToken : présent quand la page est ouverte par le lien « mot de passe oublié » de l'e-mail.
-export default function AuthPage({ notice, resetToken, onLogin, onLeaveReset }) {
+export default function AuthPage({ notice, onLogin }) {
     const [isForgot, setIsForgot] = useState(false)
     const [isRegister, setIsRegister] = useState(false)
     const [fullName, setFullName] = useState('')
@@ -168,20 +166,16 @@ export default function AuthPage({ notice, resetToken, onLogin, onLeaveReset }) 
 
                 <div className="auth-container">
 
-                    {resetToken ? (
-                        <ResetPassword
-                            key={resetToken}
-                            token={resetToken}
+                    {isForgot ? (
+                        <ForgotPassword
+                            initialEmail={email}
                             onDone={() => {
                                 setIsForgot(false)
+                                setPassword('')
                                 setMessage('Mot de passe changé. Vous pouvez vous connecter.')
-                                onLeaveReset()
                             }}
-                            onNewLink={() => { setIsForgot(true); onLeaveReset() }}
-                            onBack={() => { setIsForgot(false); onLeaveReset() }}
+                            onBack={() => setIsForgot(false)}
                         />
-                    ) : isForgot ? (
-                        <ForgotPassword initialEmail={email} onBack={() => setIsForgot(false)} />
                     ) : (
                         <>
                             <h2>

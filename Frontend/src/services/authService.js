@@ -30,8 +30,8 @@ const authService = {
         await axios.post(`${API_URL}/password/forgot`, { email })
     },
 
-    async resetPassword(token, password) {
-        await axios.post(`${API_URL}/password/reset`, { token, password })
+    async resetPassword(email, code, password) {
+        await axios.post(`${API_URL}/password/reset`, { email, code, password })
     },
 
     saveSession(data, rememberMe = false) {

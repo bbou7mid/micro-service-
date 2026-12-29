@@ -2,6 +2,7 @@ package com.peerlearn.auth.service;
 
 import com.peerlearn.auth.entity.Account;
 import com.peerlearn.auth.entity.PasswordResetToken;
+import com.peerlearn.auth.exception.InvalidResetCodeException;
 import com.peerlearn.auth.idp.IdentityProviderClient;
 import com.peerlearn.auth.mail.PasswordResetRequested;
 import com.peerlearn.auth.repository.AccountRepository;
@@ -12,21 +13,18 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Locale;
 
-/** Mot de passe oublie : un lien secret envoye par e-mail permet d'en choisir un nouveau. */
+/** Mot de passe oublie : un code secret envoye par e-mail permet d'en choisir un nouveau. */
 @Service
 public class PasswordResetService {
 
     /** Une seule demande par minute et par compte, pour ne pas remplir une boite mail. */
     private static final long SECONDS_BETWEEN_EMAILS = 60;
+    /** Avec 8 chiffres et 5 essais par code, on ne peut pas deviner. */
+    private static final int MAX_ATTEMPTS = 5;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AccountRepository accounts;
@@ -58,7 +56,7 @@ public class PasswordResetService {
         accounts.findByEmailIgnoreCase(email.trim().toLowerCase(Locale.ROOT))
                 .filter(Account::isEnabled)
                 .filter(this::canReceiveEmail)
-                .ifPresent(this::createLink);
+                .ifPresent(this::createCode);
     }
 
     private boolean canReceiveEmail(Account account) {
@@ -66,42 +64,34 @@ public class PasswordResetService {
         return tokens.findById(account.getId()).map(t -> t.getCreatedAt().isBefore(limit)).orElse(true);
     }
 
-    private void createLink(Account account) {
-        byte[] secret = new byte[32];
-        RANDOM.nextBytes(secret);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+    private void createCode(Account account) {
+        String code = "%08d".formatted(RANDOM.nextInt(100_000_000));
+        String hash = passwordEncoder.encode(code);
         LocalDateTime now = LocalDateTime.now();
-        tokens.save(new PasswordResetToken(account.getId(), hash(token), now, now.plusMinutes(validityMinutes)));
-        events.publishEvent(new PasswordResetRequested(account.getEmail(), account.getFullName(), token, hash(token)));
+        tokens.save(new PasswordResetToken(account.getId(), hash, now, now.plusMinutes(validityMinutes)));
+        events.publishEvent(new PasswordResetRequested(account.getEmail(), account.getFullName(), code, hash));
     }
 
-    /** Si Keycloak ne repond pas, rien n'est change et le lien reste utilisable. */
-    @Transactional
-    public void reset(String token, String newPassword) {
-        PasswordResetToken link = tokens.findByTokenHash(hash(token))
-                .filter(t -> t.getExpiresAt().isAfter(LocalDateTime.now()))
-                .orElseThrow(PasswordResetService::invalidLink);
-        Account account = accounts.findById(link.getAccountId())
+    /** Si Keycloak ne repond pas, rien n'est change et le code reste utilisable. Un code faux est toujours compte. */
+    @Transactional(noRollbackFor = InvalidResetCodeException.class)
+    public void reset(String email, String code, String newPassword) {
+        Account account = accounts.findByEmailIgnoreCase(email.trim().toLowerCase(Locale.ROOT))
                 .filter(Account::isEnabled)
-                .orElseThrow(PasswordResetService::invalidLink);
+                .orElseThrow(InvalidResetCodeException::new);
+        PasswordResetToken saved = tokens.findByAccountId(account.getId())
+                .filter(t -> t.getExpiresAt().isAfter(LocalDateTime.now()))
+                .filter(t -> t.getAttempts() < MAX_ATTEMPTS)
+                .orElseThrow(InvalidResetCodeException::new);
+        // l'utilisateur peut recopier le code avec un espace
+        if (!passwordEncoder.matches(code.replaceAll("\\D", ""), saved.getTokenHash())) {
+            saved.addAttempt();
+            throw new InvalidResetCodeException();
+        }
 
         account.setPasswordHash(passwordEncoder.encode(newPassword));
         accounts.save(account);
-        tokens.delete(link);
+        tokens.delete(saved);
         tokens.flush();
         identityProvider.resetPassword(account.getEmail(), newPassword);
-    }
-
-    private static IllegalArgumentException invalidLink() {
-        return new IllegalArgumentException("This password reset link is invalid or expired");
-    }
-
-    private static String hash(String token) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

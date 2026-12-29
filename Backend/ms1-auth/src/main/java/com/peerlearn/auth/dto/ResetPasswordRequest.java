@@ -6,10 +6,15 @@ import jakarta.validation.constraints.Size;
 
 @Schema(description = "New password payload")
 public record ResetPasswordRequest(
-        @Schema(description = "Token received by email")
-        @NotBlank(message = "Token is required")
-        @Size(max = 100, message = "Token is too long")
-        String token,
+        @Schema(description = "Email address of the account", example = "yasmine.benali@esprit.tn")
+        @NotBlank(message = "Email is required")
+        @Size(max = 180, message = "Email must be at most 180 characters")
+        String email,
+
+        @Schema(description = "8-digit code received by email", example = "1234 5678")
+        @NotBlank(message = "Code is required")
+        @Size(max = 20, message = "Code is too long")
+        String code,
 
         @Schema(description = "New password (min 6 characters)", example = "nouveau123")
         @NotBlank(message = "Password is required")

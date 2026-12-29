@@ -10,9 +10,9 @@ import java.util.Optional;
 
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
 
-    /** Verrouille la ligne : deux demandes en meme temps ne peuvent pas utiliser le meme lien. */
+    /** Verrouille la ligne : les essais envoyes en meme temps sont tous comptes. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<PasswordResetToken> findByTokenHash(String tokenHash);
+    Optional<PasswordResetToken> findByAccountId(Long accountId);
 
     @Transactional
     void deleteByTokenHash(String tokenHash);

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth/password")
-@Tag(name = "Password", description = "Forgotten password: link sent by email (SMTP)")
+@Tag(name = "Password", description = "Forgotten password: code sent by email (SMTP)")
 public class PasswordController {
 
     private final PasswordResetService passwordReset;
@@ -30,7 +30,7 @@ public class PasswordController {
 
     @PostMapping("/forgot")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(summary = "Send a password reset link by email",
+    @Operation(summary = "Send a password reset code by email",
             description = "Always answers 202, even when no account uses this email, so that accounts cannot be guessed.")
     @ApiResponse(responseCode = "202", description = "Request accepted")
     @ApiResponse(responseCode = "400", description = "Invalid email",
@@ -41,12 +41,12 @@ public class PasswordController {
 
     @PostMapping("/reset")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Choose a new password with the link received by email",
-            description = "The link works once and for a limited time. The password is changed in MS1 and in Keycloak.")
+    @Operation(summary = "Choose a new password with the code received by email",
+            description = "The code works once, for a limited time, and is refused after 5 wrong tries. The password is changed in MS1 and in Keycloak.")
     @ApiResponse(responseCode = "204", description = "Password changed")
-    @ApiResponse(responseCode = "400", description = "Invalid or expired link, or password too short",
+    @ApiResponse(responseCode = "400", description = "Wrong or expired code, or password too short",
             content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class)))
     public void reset(@Valid @RequestBody ResetPasswordRequest request) {
-        passwordReset.reset(request.token(), request.password());
+        passwordReset.reset(request.email(), request.code(), request.password());
     }
 }

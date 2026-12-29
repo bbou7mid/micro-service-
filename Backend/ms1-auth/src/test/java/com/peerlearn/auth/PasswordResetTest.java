@@ -76,16 +76,16 @@ class PasswordResetTest {
     }
 
     @Test
-    void linkReceivedByEmail_changesThePassword_andWorksOnce() throws Exception {
+    void codeReceivedByEmail_changesThePassword_andWorksOnce() throws Exception {
         forgot(EMAIL.toUpperCase()).andExpect(status().isAccepted());
-        String token = tokenFromEmail();
+        String code = codeFromEmail();
 
-        reset(token, "nouveau123").andExpect(status().isNoContent());
+        reset(code, "nouveau123").andExpect(status().isNoContent());
 
         login("ancien123").andExpect(status().isUnauthorized());
         login("nouveau123").andExpect(status().isOk());
         verify(identityProvider).resetPassword(EMAIL, "nouveau123");
-        reset(token, "encore1234").andExpect(status().isBadRequest());
+        reset(code, "encore1234").andExpect(status().isBadRequest());
         login("nouveau123").andExpect(status().isOk());
     }
 
@@ -110,9 +110,9 @@ class PasswordResetTest {
     }
 
     @Test
-    void newRequest_replacesTheOldLink() throws Exception {
+    void newRequest_replacesTheOldCode() throws Exception {
         forgot(EMAIL);
-        String oldToken = tokenFromEmail();
+        String oldCode = codeFromEmail();
         PasswordResetToken saved = tokens.findById(account.getId()).orElseThrow();
         ReflectionTestUtils.setField(saved, "createdAt", LocalDateTime.now().minusMinutes(2));
         tokens.save(saved);
@@ -120,35 +120,49 @@ class PasswordResetTest {
         forgot(EMAIL);
         verify(mailSender, timeout(5000).times(2)).send(any(MimeMessage.class));
 
-        reset(oldToken, "nouveau123").andExpect(status().isBadRequest());
+        reset(oldCode, "nouveau123").andExpect(status().isBadRequest());
     }
 
     @Test
     void expiredWrongOrTooShort_isRefused() throws Exception {
         forgot(EMAIL);
-        String token = tokenFromEmail();
-        reset("faux-lien", "nouveau123").andExpect(status().isBadRequest());
-        reset(token, "court").andExpect(status().isBadRequest());
+        String code = codeFromEmail();
+        reset("abc", "nouveau123").andExpect(status().isBadRequest());
+        reset(code, "court").andExpect(status().isBadRequest());
 
         PasswordResetToken saved = tokens.findById(account.getId()).orElseThrow();
         ReflectionTestUtils.setField(saved, "expiresAt", LocalDateTime.now().minusSeconds(1));
         tokens.save(saved);
-        reset(token, "nouveau123").andExpect(status().isBadRequest());
+        reset(code, "nouveau123").andExpect(status().isBadRequest());
 
         login("ancien123").andExpect(status().isOk());
     }
 
     @Test
-    void keycloakDown_changesNothing_andKeepsTheLink() throws Exception {
+    void fiveWrongCodes_blockTheGoodOne() throws Exception {
         forgot(EMAIL);
-        String token = tokenFromEmail();
+        String code = codeFromEmail();
+        String wrong = (code.startsWith("9") ? "1" : "9") + code.substring(1);
+        for (int i = 0; i < 5; i++) {
+            reset(wrong, "nouveau123").andExpect(status().isBadRequest());
+        }
+
+        reset(code, "nouveau123").andExpect(status().isBadRequest());
+
+        login("ancien123").andExpect(status().isOk());
+    }
+
+    @Test
+    void keycloakDown_changesNothing_andKeepsTheCode() throws Exception {
+        forgot(EMAIL);
+        String code = codeFromEmail();
         doThrow(new IdentityProviderException("Keycloak down")).when(identityProvider).resetPassword(anyString(), anyString());
 
-        reset(token, "nouveau123").andExpect(status().isBadGateway());
+        reset(code, "nouveau123").andExpect(status().isBadGateway());
 
         login("ancien123").andExpect(status().isOk());
         doNothing().when(identityProvider).resetPassword(anyString(), anyString());
-        reset(token, "nouveau123").andExpect(status().isNoContent());
+        reset(code, "nouveau123").andExpect(status().isNoContent());
     }
 
     @Test
@@ -164,17 +178,17 @@ class PasswordResetTest {
         assertThat(tokens.count()).isZero();
     }
 
-    private String tokenFromEmail() throws Exception {
+    private String codeFromEmail() throws Exception {
         ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender, timeout(5000)).send(sent.capture());
         sent.getValue().saveChanges();
         assertThat(sent.getValue().getAllRecipients()[0].toString()).isEqualTo(EMAIL);
         String text = read(sent.getValue().getContent());
         // le nom ecrit par l'utilisateur ne doit pas devenir du HTML
-        assertThat(text).contains("&lt;b&gt;User");
-        Matcher link = Pattern.compile("http://localhost:5173/#/nouveau-mot-de-passe/([\\w-]{43})").matcher(text);
-        assertThat(link.find()).isTrue();
-        return link.group(1);
+        assertThat(text).contains("&lt;b&gt;User").doesNotContain("http");
+        Matcher found = Pattern.compile("\\b(\\d{4} \\d{4})\\b").matcher(text);
+        assertThat(found.find()).isTrue();
+        return found.group(1);
     }
 
     private String read(Object part) throws Exception {
@@ -193,8 +207,8 @@ class PasswordResetTest {
         return send("/api/auth/password/forgot", "{\"email\":\"" + email + "\"}");
     }
 
-    private ResultActions reset(String token, String password) throws Exception {
-        return send("/api/auth/password/reset", "{\"token\":\"" + token + "\",\"password\":\"" + password + "\"}");
+    private ResultActions reset(String code, String password) throws Exception {
+        return send("/api/auth/password/reset", "{\"email\":\"" + EMAIL + "\",\"code\":\"" + code + "\",\"password\":\"" + password + "\"}");
     }
 
     private ResultActions login(String password) throws Exception {

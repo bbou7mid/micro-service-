@@ -14,7 +14,7 @@ import org.springframework.web.util.HtmlUtils;
 
 import java.nio.charset.StandardCharsets;
 
-/** Envoie par SMTP le lien "mot de passe oublie". */
+/** Envoie par SMTP le code "mot de passe oublie". Aucun lien : il se lit sur n'importe quel appareil. */
 @Component
 public class PasswordResetMailer {
 
@@ -23,20 +23,17 @@ public class PasswordResetMailer {
     private final JavaMailSender mailSender;
     private final PasswordResetTokenRepository tokens;
     private final String from;
-    private final String siteUrl;
     private final long validityMinutes;
 
     public PasswordResetMailer(
             JavaMailSender mailSender,
             PasswordResetTokenRepository tokens,
             @Value("${auth.mail.from}") String from,
-            @Value("${auth.password-reset.site-url}") String siteUrl,
             @Value("${auth.password-reset.validity-minutes}") long validityMinutes
     ) {
         this.mailSender = mailSender;
         this.tokens = tokens;
         this.from = from;
-        this.siteUrl = siteUrl;
         this.validityMinutes = validityMinutes;
     }
 
@@ -45,36 +42,36 @@ public class PasswordResetMailer {
     @TransactionalEventListener
     public void send(PasswordResetRequested request) {
         try {
-            // apres le #, le navigateur n'envoie pas le lien secret au serveur : il n'est dans aucun journal
-            String link = siteUrl + "/#/nouveau-mot-de-passe/" + request.token();
+            // en deux groupes de 4 chiffres : plus facile a recopier
+            String code = request.code().substring(0, 4) + " " + request.code().substring(4);
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
             helper.setFrom(from, "PeerLearn");
             helper.setTo(request.email());
-            helper.setSubject("Réinitialiser votre mot de passe PeerLearn");
-            helper.setText(text(request.fullName(), link), html(request.fullName(), link));
+            helper.setSubject("Votre code PeerLearn");
+            helper.setText(text(request.fullName(), code), html(request.fullName(), code));
             mailSender.send(message);
             log.info("Password reset email sent");
         } catch (Exception e) {
             log.error("Password reset email could not be sent: {}", e.getMessage());
             // l'utilisateur peut refaire une demande tout de suite
-            tokens.deleteByTokenHash(request.tokenHash());
+            tokens.deleteByTokenHash(request.codeHash());
         }
     }
 
-    private String text(String fullName, String link) {
+    private String text(String fullName, String code) {
         return """
                 %s
 
-                Vous avez demandé un nouveau mot de passe pour PeerLearn. Ouvrez ce lien pour le choisir :
+                Vous avez demandé un nouveau mot de passe pour PeerLearn. Voici votre code :
                 %s
 
-                Ce lien est valable %d minutes et ne sert qu'une fois.
+                Écrivez-le sur la page PeerLearn où vous avez fait la demande. Il est valable %d minutes. Ne le donnez à personne.
                 Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.
-                """.formatted(greeting(fullName), link, validityMinutes);
+                """.formatted(greeting(fullName), code, validityMinutes);
     }
 
-    private String html(String fullName, String link) {
+    private String html(String fullName, String code) {
         return """
                 <!doctype html>
                 <html lang="fr">
@@ -82,13 +79,14 @@ public class PasswordResetMailer {
                   <div style="max-width:480px;margin:0 auto;padding:32px;background:#ffffff;border-radius:16px">
                     <p style="margin:0 0 24px;font-size:22px;font-weight:bold;color:#6d28d9">PeerLearn</p>
                     <p style="font-size:15px;line-height:1.6">%s</p>
-                    <p style="font-size:15px;line-height:1.6">Vous avez demandé un nouveau mot de passe. Cliquez sur le bouton pour le choisir.</p>
-                    <p style="margin:28px 0"><a href="%s" style="display:inline-block;padding:14px 24px;background:#6d28d9;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold">Choisir un nouveau mot de passe</a></p>
-                    <p style="font-size:13px;line-height:1.6;color:#5f5d73">Ce lien est valable %d minutes et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.</p>
+                    <p style="font-size:15px;line-height:1.6">Vous avez demandé un nouveau mot de passe. Voici votre code :</p>
+                    <p style="margin:28px 0;padding:18px;background:#f1ebfe;border-radius:12px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:4px;color:#5b21b6">%s</p>
+                    <p style="font-size:15px;line-height:1.6">Écrivez-le sur la page PeerLearn où vous avez fait la demande.</p>
+                    <p style="font-size:13px;line-height:1.6;color:#5f5d73">Ce code est valable %d minutes. Ne le donnez à personne. Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.</p>
                   </div>
                 </body>
                 </html>
-                """.formatted(HtmlUtils.htmlEscape(greeting(fullName), StandardCharsets.UTF_8.name()), link, validityMinutes);
+                """.formatted(HtmlUtils.htmlEscape(greeting(fullName), StandardCharsets.UTF_8.name()), code, validityMinutes);
     }
 
     private String greeting(String fullName) {

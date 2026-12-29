@@ -555,3 +555,6 @@ button:disabled {
     cursor: pointer;
 }
 .back-link:hover { text-decoration: underline; }
+.code-input { font-size: 22px; font-weight: 700; letter-spacing: 4px; text-align: center; }
+.code-help { margin: 18px 0 0; }
+.code-help button { padding: 0; border: 0; background: none; color: #6d28d9; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
