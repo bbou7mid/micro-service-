@@ -161,6 +161,8 @@ Disponibles dans Swagger sous le tag **Dev tools** pour tester sans RabbitMQ ni 
 
 Ouvrir **[http://localhost:8086/swagger-ui.html](http://localhost:8086/swagger-ui.html)** :
 
+> Dans Swagger, l’identité vient du jeton : `POST /api/auth/login` (MS1), puis bouton **Authorize**. Les en-têtes `X-User-*` cités ci-dessous servent seulement en mode autonome, sans Keycloak, avec `requests.http`.
+
 1. **Vérifier le démarrage** : ouvrir `/actuator/health` → statut `UP`.
 2. **Seeder la base** (`Dev tools` → `POST /api/dev/seed`) → `200 OK` avec `sessionsSeeded: 40, quizzesSeeded: 50, forumPostsSeeded: 25`.
 3. **Top tuteurs** (`Analytics` → `GET /api/analytics/top-tutors`, `limit=5`) → `200 OK`, classement ordonné par `score` décroissant (tuteur `201` en rang 1).

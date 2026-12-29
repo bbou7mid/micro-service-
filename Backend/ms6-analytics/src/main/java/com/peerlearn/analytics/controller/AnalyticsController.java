@@ -7,7 +7,6 @@ import com.peerlearn.analytics.security.RoleGuard;
 import com.peerlearn.analytics.service.AnalyticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -40,20 +39,13 @@ public class AnalyticsController {
     @GetMapping("/students/{id}/progress")
     @Operation(
             summary = "Get student learning progress",
-            description = "Returns quiz statistics, tutoring sessions attended, forum posts, per-course breakdown, and recent quiz trend for a student. A STUDENT can only see their own progress; TEACHER and ADMIN can see everyone.",
-            parameters = {
-                    @Parameter(name = "X-User-Role", in = ParameterIn.HEADER, required = true,
-                            description = "Caller role", example = "STUDENT",
-                            schema = @Schema(type = "string", allowableValues = {"STUDENT", "TEACHER", "ADMIN"})),
-                    @Parameter(name = "X-User-Id", in = ParameterIn.HEADER, required = false,
-                            description = "Caller user ID", example = "101")
-            }
+            description = "Returns quiz statistics, tutoring sessions attended, forum posts, per-course breakdown, and recent quiz trend for a student. A STUDENT can only see their own progress; TEACHER and ADMIN can see everyone."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Student progress retrieved"),
             @ApiResponse(responseCode = "400", description = "Invalid student ID",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class))),
-            @ApiResponse(responseCode = "403", description = "Missing or unknown X-User-Role",
+            @ApiResponse(responseCode = "403", description = "Not logged in, or role not allowed",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class))),
             @ApiResponse(responseCode = "404", description = "No analytics data found for this student",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class)))
@@ -68,20 +60,13 @@ public class AnalyticsController {
     @GetMapping("/courses/{id}")
     @Operation(
             summary = "Get course analytics",
-            description = "Returns completed sessions, average quiz score, pass rate, distinct active students, forum posts, and distinct tutors for a course. Requires any authenticated role (STUDENT, TEACHER, ADMIN).",
-            parameters = {
-                    @Parameter(name = "X-User-Role", in = ParameterIn.HEADER, required = true,
-                            description = "Caller role", example = "TEACHER",
-                            schema = @Schema(type = "string", allowableValues = {"STUDENT", "TEACHER", "ADMIN"})),
-                    @Parameter(name = "X-User-Id", in = ParameterIn.HEADER, required = false,
-                            description = "Caller user ID", example = "301")
-            }
+            description = "Returns completed sessions, average quiz score, pass rate, distinct active students, forum posts, and distinct tutors for a course. Requires any authenticated role (STUDENT, TEACHER, ADMIN)."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Course analytics retrieved"),
             @ApiResponse(responseCode = "400", description = "Invalid course ID",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class))),
-            @ApiResponse(responseCode = "403", description = "Missing or unknown X-User-Role",
+            @ApiResponse(responseCode = "403", description = "Not logged in, or role not allowed",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class))),
             @ApiResponse(responseCode = "404", description = "No analytics data found for this course",
                     content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ApiError.class)))
@@ -96,14 +81,7 @@ public class AnalyticsController {
     @GetMapping("/dashboard")
     @Operation(
             summary = "Get global analytics dashboard",
-            description = "Returns global platform totals, sessions per course, and top 3 tutors, and persists/refreshes Indicator snapshots. Restricted to TEACHER and ADMIN.",
-            parameters = {
-                    @Parameter(name = "X-User-Role", in = ParameterIn.HEADER, required = true,
-                            description = "Caller role (TEACHER or ADMIN)", example = "TEACHER",
-                            schema = @Schema(type = "string", allowableValues = {"TEACHER", "ADMIN", "STUDENT"})),
-                    @Parameter(name = "X-User-Id", in = ParameterIn.HEADER, required = false,
-                            description = "Caller user ID", example = "301")
-            }
+            description = "Returns global platform totals, sessions per course, and top 3 tutors, and persists/refreshes Indicator snapshots. Restricted to TEACHER and ADMIN."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Dashboard retrieved and indicators refreshed"),
@@ -136,14 +114,7 @@ public class AnalyticsController {
     @GetMapping("/weekly-report")
     @Operation(
             summary = "Get weekly activity report",
-            description = "Returns Monday-to-Sunday activity metrics (sessions by day/course, quizzes, forum posts, best tutor). Restricted to TEACHER and ADMIN.",
-            parameters = {
-                    @Parameter(name = "X-User-Role", in = ParameterIn.HEADER, required = true,
-                            description = "Caller role (TEACHER or ADMIN)", example = "TEACHER",
-                            schema = @Schema(type = "string", allowableValues = {"TEACHER", "ADMIN", "STUDENT"})),
-                    @Parameter(name = "X-User-Id", in = ParameterIn.HEADER, required = false,
-                            description = "Caller user ID", example = "301")
-            }
+            description = "Returns Monday-to-Sunday activity metrics (sessions by day/course, quizzes, forum posts, best tutor). Restricted to TEACHER and ADMIN."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Weekly report retrieved"),
